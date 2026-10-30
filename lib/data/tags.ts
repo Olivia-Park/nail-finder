@@ -1,34 +1,12 @@
-// 태그 데이터를 가져오는 함수들을 모아두는 파일이에요.
+// 태그 데이터를 가져오는 함수들을 모아두는 파일이에요. (서버 전용)
 // 화면(page.tsx)에서 Supabase를 직접 부르지 않고 이런 함수를 거치게 하면,
 // 나중에 DB 구조가 바뀌어도 이 파일만 고치면 돼요.
 import { cacheLife } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import type { Tag } from "@/lib/tag-types";
 
-export type TagCategory =
-  | "color"
-  | "shape"
-  | "length"
-  | "technique"
-  | "mood"
-  | "season";
-
-export type Tag = {
-  id: number;
-  category: TagCategory;
-  name: string;
-  slug: string;
-  sort_order: number;
-};
-
-// 화면에 보여줄 카테고리 이름과 순서
-export const TAG_CATEGORY_LABELS: Record<TagCategory, string> = {
-  color: "색상",
-  shape: "모양",
-  length: "길이",
-  technique: "기법",
-  mood: "분위기",
-  season: "계절",
-};
+// 기존 코드가 여기서 타입과 라벨을 불러오고 있어서 그대로 다시 내보내요.
+export { TAG_CATEGORY_LABELS, type Tag, type TagCategory } from "@/lib/tag-types";
 
 export async function getTags(): Promise<Tag[]> {
   "use cache"; // 결과를 서버에 캐시해요. 태그는 자주 안 바뀌니까요.
