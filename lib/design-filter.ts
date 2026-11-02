@@ -1,17 +1,16 @@
-// 태그 필터 규칙. DB나 서버 기능을 쓰지 않는 "순수 함수"라서 어디서나 쓸 수 있고 테스트하기 쉬워요.
-//
-// 규칙: 같은 카테고리 안에서는 "또는(OR)", 다른 카테고리끼리는 "그리고(AND)"
-//   예) 핑크 + 레드 + 라운드 선택
-//       → (핑크 또는 레드) 그리고 (라운드)
-//   같은 카테고리를 AND로 하면 "핑크이면서 레드인 디자인"만 남아 결과가 거의 없어지고,
-//   전부 OR로 하면 태그를 고를수록 결과가 늘어나서 "좁혀 찾기"가 안 돼요.
+// 태그 필터 + 검색 규칙. DB나 서버 기능을 쓰지 않는 "순수 함수"라서 어디서나 쓸 수 있고 테스트하기 쉬워요.
 import type { Tag, TagCategory } from "@/lib/tag-types";
 
-export function filterByTags<T extends { tagIds: number[] }>(
-  designs: T[],
-  selectedSlugs: string[],
-  tags: Tag[],
-): T[] {
+type Filterable = { title: string; description: string | null; tagIds: number[] };
+
+// ---------------------------------------------------------------------
+// 태그 필터
+// 규칙: 같은 카테고리 안에서는 "또는(OR)", 다른 카테고리끼리는 "그리고(AND)"
+//   예) 핑크 + 레드 + 라운드 선택 → (핑크 또는 레드) 그리고 (라운드)
+//   같은 카테고리를 AND로 하면 "핑크이면서 레드인 디자인"만 남아 결과가 거의 없어지고,
+//   전부 OR로 하면 태그를 고를수록 결과가 늘어나서 "좁혀 찾기"가 안 돼요.
+// ---------------------------------------------------------------------
+export function filterByTags<T extends { tagIds: number[] }>(designs: T[], selectedSlugs: string[], tags: Tag[]): T[] {
   if (selectedSlugs.length === 0) return designs;
 
   // 선택된 slug를 카테고리별 tag id 묶음으로 바꿔요. { color: Set(1,3), shape: Set(10) }
@@ -24,10 +23,63 @@ export function filterByTags<T extends { tagIds: number[] }>(
   // 존재하지 않는 slug만 들어온 경우(주소를 손으로 고친 경우 등)는 필터를 적용하지 않아요.
   if (groups.size === 0) return designs;
 
-  return designs.filter((design) =>
-    [...groups.values()].every((ids) => design.tagIds.some((id) => ids.has(id))),
-  );
+  return designs.filter((design) => [...groups.values()].every((ids) => design.tagIds.some((id) => ids.has(id))));
 }
+
+// ---------------------------------------------------------------------
+// 검색
+// 제목, 설명, 붙어 있는 태그 이름에서 찾아요.
+// 띄어쓰기로 나눈 단어가 "모두" 들어 있어야 해요. 예) "핑크 아몬드" → 핑크도 있고 아몬드도 있는 디자인
+// "웨딩네일" / "웨딩 네일"처럼 띄어쓰기가 달라도 찾을 수 있게 공백을 뺀 글자로도 비교해요.
+// ---------------------------------------------------------------------
+
+// 사람들이 실제로 쓰는 말과 우리 태그 이름이 다를 때를 위한 간단한 동의어 사전
+const SYNONYMS: Record<string, string[]> = {
+  빨강: ["레드"],
+  빨간: ["레드"],
+  분홍: ["핑크"],
+  검정: ["블랙"],
+  검은: ["블랙"],
+  하양: ["화이트"],
+  흰색: ["화이트"],
+  파랑: ["블루"],
+  파란: ["블루"],
+  초록: ["그린"],
+  보라: ["퍼플"],
+  금색: ["골드"],
+  은색: ["실버"],
+  결혼: ["웨딩"],
+  하객: ["웨딩"],
+  펄: ["글리터"],
+  반짝: ["글리터"],
+  자석: ["자석젤"],
+  짧은: ["숏"],
+  긴: ["롱"],
+};
+
+const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+
+export function filterByQuery<T extends Filterable>(designs: T[], query: string, tags: Tag[]): T[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return designs;
+
+  const tagName = new Map(tags.map((t) => [t.id, t.name]));
+
+  return designs.filter((design) => {
+    const text = normalize(
+      [design.title, design.description ?? "", ...design.tagIds.map((id) => tagName.get(id) ?? "")].join(" "),
+    );
+    return words.every((word) => {
+      const candidates = [word, ...(SYNONYMS[word] ?? [])];
+      return candidates.some((c) => text.includes(normalize(c)));
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+// 주소(URL) 만들기·읽기
+// 홈 주소 예) /?q=웨딩&tags=red,round
+// ---------------------------------------------------------------------
 
 // 주소의 ?tags=red,round 값을 ['red', 'round']로 바꿔요.
 export function parseTagParam(value: string | string[] | undefined): string[] {
@@ -35,8 +87,21 @@ export function parseTagParam(value: string | string[] | undefined): string[] {
   return [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];
 }
 
-// 태그 칩을 눌렀을 때 이동할 주소. 선택돼 있으면 빼고, 아니면 더해요.
-export function toggleTagHref(selected: string[], slug: string): string {
+export function parseQueryParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : (value ?? "")).trim().slice(0, 50);
+}
+
+export function homeHref({ q, tags }: { q: string; tags: string[] }): string {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (tags.length > 0) params.set("tags", tags.join(","));
+  // URLSearchParams는 쉼표를 %2C로 바꾸는데, 주소를 읽기 좋게 쉼표로 되돌려요.
+  const query = params.toString().replace(/%2C/g, ",");
+  return query ? `/?${query}` : "/";
+}
+
+// 태그 칩을 눌렀을 때 이동할 주소. 선택돼 있으면 빼고, 아니면 더해요. 검색어는 유지해요.
+export function toggleTagHref(selected: string[], slug: string, q = ""): string {
   const next = selected.includes(slug) ? selected.filter((s) => s !== slug) : [...selected, slug];
-  return next.length === 0 ? "/" : `/?tags=${next.join(",")}`;
+  return homeHref({ q, tags: next });
 }

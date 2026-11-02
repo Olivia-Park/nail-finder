@@ -78,7 +78,7 @@ export default async function AdminDesignsPage({ searchParams }: PageProps<"/adm
                   </Link>
                 </div>
                 <p className="mt-1 text-xs text-zinc-500">
-                  {formatDate(row.createdAt)} · 이미지 {row.imageCount} · 태그 {row.tagCount}
+                  {formatDate(row.createdAt)} · 태그 {row.tagCount}
                   {row.sourceType === "ai_generated" && " · AI"}
                 </p>
               </div>

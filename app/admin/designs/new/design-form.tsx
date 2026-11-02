@@ -62,18 +62,19 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
     setGenerationMeta((g) => ({ ...g, prompt: "" }));
   }
 
+  // 디자인 1건 = 사진 1장. 새 사진을 고르면 기존 사진을 대신해요.
   function addFiles(fileList: FileList | File[]) {
     setError(null);
-    const accepted: LocalImage[] = [];
-    for (const file of Array.from(fileList)) {
-      if (!file.type.startsWith("image/")) continue;
-      if (file.size > MAX_FILE_MB * 1024 * 1024) {
-        setError(`${file.name}: ${MAX_FILE_MB}MB보다 큰 파일은 올릴 수 없어요.`);
-        continue;
-      }
-      accepted.push({ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file) });
+    const file = Array.from(fileList).find((f) => f.type.startsWith("image/"));
+    if (!file) return;
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      setError(`${file.name}: ${MAX_FILE_MB}MB보다 큰 파일은 올릴 수 없어요.`);
+      return;
     }
-    setImages((prev) => [...prev, ...accepted]);
+    setImages((prev) => {
+      prev.forEach((img) => URL.revokeObjectURL(img.previewUrl));
+      return [{ id: crypto.randomUUID(), file, previewUrl: URL.createObjectURL(file) }];
+    });
   }
 
   function removeImage(id: string) {
@@ -81,13 +82,6 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
       const target = prev.find((img) => img.id === id);
       if (target) URL.revokeObjectURL(target.previewUrl);
       return prev.filter((img) => img.id !== id);
-    });
-  }
-
-  function makeCover(id: string) {
-    setImages((prev) => {
-      const target = prev.find((img) => img.id === id);
-      return target ? [target, ...prev.filter((img) => img.id !== id)] : prev;
     });
   }
 
@@ -106,7 +100,7 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
     setSaved(null);
 
     // 화면에서 먼저 확인 (서버에서도 한 번 더 확인해요)
-    if (images.length === 0) return setError("이미지를 1장 이상 올려 주세요.");
+    if (images.length === 0) return setError("사진을 올려 주세요.");
     if (selectedTagIds.size === 0) return setError("태그를 1개 이상 선택해 주세요.");
     if (!title.trim()) return setError("제목을 입력해 주세요.");
     if (sourceType === "admin" && (!credit.site.trim() || !credit.url.trim() || !credit.license.trim())) {
@@ -119,11 +113,11 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
     try {
       const uploaded: { path: string; width: number; height: number }[] = [];
       for (const [index, img] of images.entries()) {
-        setProgress(`이미지 처리 중 (${index + 1}/${images.length})`);
+        setProgress(images.length > 1 ? `사진 처리 중 (${index + 1}/${images.length})` : "사진 처리 중");
         const processed = await processImage(img.file);
         const path = makeStoragePath(processed.extension);
 
-        setProgress(`업로드 중 (${index + 1}/${images.length})`);
+        setProgress(images.length > 1 ? `업로드 중 (${index + 1}/${images.length})` : "업로드 중");
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, processed.blob, {
           contentType: processed.blob.type,
           upsert: false,
@@ -175,8 +169,8 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
         </div>
       )}
 
-      <Section title="1. 이미지" hint="첫 번째 이미지가 대표 이미지예요. 여러 장을 한 번에 끌어다 놓을 수 있어요.">
-        <ImagePicker images={images} onAdd={addFiles} onRemove={removeImage} onCover={makeCover} disabled={busy} />
+      <Section title="1. 사진" hint="디자인 1건에 사진 1장이에요. 다른 사진을 고르면 바뀌어요.">
+        <ImagePicker images={images} onAdd={addFiles} onRemove={removeImage} disabled={busy} />
       </Section>
 
       <Section
@@ -258,20 +252,34 @@ function ImagePicker({
   images,
   onAdd,
   onRemove,
-  onCover,
   disabled,
 }: {
   images: LocalImage[];
   onAdd: (files: FileList | File[]) => void;
   onRemove: (id: string) => void;
-  onCover: (id: string) => void;
   disabled: boolean;
 }) {
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const image = images[0];
 
   return (
     <div className="flex flex-col gap-3">
+      {image && (
+        <div className="relative w-48 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
+          {/* 업로드 전 미리보기라 next/image 대신 일반 img를 써요. 원래 비율 그대로 보여줘요. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image.previewUrl} alt="" className="h-auto w-full" />
+          <button
+            type="button"
+            onClick={() => onRemove(image.id)}
+            disabled={disabled}
+            className="absolute top-1.5 right-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white"
+          >
+            삭제
+          </button>
+        </div>
+      )}
       <div
         onDragOver={(e) => {
           e.preventDefault(); // 이걸 안 하면 브라우저가 파일을 새 탭에서 열어버려요.
@@ -284,17 +292,16 @@ function ImagePicker({
           if (!disabled) onAdd(e.dataTransfer.files);
         }}
         onClick={() => !disabled && inputRef.current?.click()}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-10 text-sm ${
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 text-sm ${image ? "py-4" : "py-10"} ${
           dragging ? "border-zinc-900 bg-zinc-50 dark:border-zinc-100 dark:bg-zinc-900" : "border-zinc-300 dark:border-zinc-700"
         }`}
       >
-        <p className="font-medium">이미지를 끌어다 놓거나 클릭해서 선택</p>
+        <p className="font-medium">{image ? "다른 사진으로 바꾸기" : "사진을 끌어다 놓거나 클릭해서 선택"}</p>
         <p className="mt-1 text-xs text-zinc-500">JPG, PNG, WebP · 업로드 시 WebP로 자동 변환돼요</p>
         <input
           ref={inputRef}
           type="file"
           accept="image/*"
-          multiple
           hidden
           onChange={(e) => {
             if (e.target.files) onAdd(e.target.files);
@@ -302,33 +309,6 @@ function ImagePicker({
           }}
         />
       </div>
-
-      {images.length > 0 && (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {images.map((img, index) => (
-            <li key={img.id} className="relative overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-              {/* 업로드 전 미리보기라 next/image 대신 일반 img를 써요. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img.previewUrl} alt="" className="aspect-[3/4] w-full object-cover" />
-              {index === 0 && (
-                <span className="absolute top-1 left-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[10px] text-white">대표</span>
-              )}
-              <div className="absolute inset-x-0 bottom-0 flex justify-between bg-black/50 px-1 py-1 text-[11px] text-white">
-                {index !== 0 ? (
-                  <button type="button" onClick={() => onCover(img.id)} disabled={disabled}>
-                    대표로
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <button type="button" onClick={() => onRemove(img.id)} disabled={disabled}>
-                  삭제
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

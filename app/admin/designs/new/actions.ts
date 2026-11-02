@@ -19,7 +19,8 @@ export async function createDesign(input: NewDesignInput): Promise<CreateDesignR
   const checked = validateDesignFields(input);
   if (!checked.ok) return checked;
 
-  if (input.images.length === 0) return { ok: false, error: "이미지를 1장 이상 올려 주세요." };
+  // 디자인 1건 = 사진 1장 (핀터레스트 방식). DB는 여러 장을 담을 수 있지만 지금은 1장으로 제한해요.
+  if (input.images.length !== 1) return { ok: false, error: "사진은 1장만 등록할 수 있어요." };
   if (!input.images.every((img) => /^designs\/\d{4}\/\d{2}\/[\w-]+\.(webp|jpg)$/.test(img.path))) {
     return { ok: false, error: "이미지 경로가 올바르지 않아요." };
   }

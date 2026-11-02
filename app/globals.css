@@ -1,8 +1,20 @@
 @import "tailwindcss";
 
+/*
+ * Naily는 항상 검정 배경(다크 테마)을 써요.
+ *
+ * Tailwind의 dark: 스타일은 원래 "기기가 다크 모드일 때"만 적용돼요.
+ * 아래 한 줄로 "html 태그에 dark 클래스가 있을 때" 적용되도록 바꾸고,
+ * app/layout.tsx의 <html>에 dark 클래스를 고정으로 넣어서 언제나 다크 테마가 되게 했어요.
+ * 나중에 밝은 테마로 돌아가고 싶으면 layout.tsx에서 dark 클래스만 빼면 돼요.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #000000;
+  --foreground: #ededed;
+  /* 스크롤바, 입력창, 날짜 선택기 같은 브라우저 기본 요소도 어두운 색으로 */
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -10,13 +22,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {

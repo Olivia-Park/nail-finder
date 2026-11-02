@@ -15,7 +15,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
       <header className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
         <Link href="/admin" className="font-bold">
-          nail-finder 관리자
+          Naily 관리자
         </Link>
         <Suspense>
           <AdminBadge />

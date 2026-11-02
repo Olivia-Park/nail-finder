@@ -82,24 +82,19 @@ export function EditForm({ design, tags }: { design: AdminDesignDetail; tags: Ta
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
-      <Section title="이미지" hint="이미지 교체·추가는 다음 버전에서 지원해요.">
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {design.images.map((img, index) => (
-            <li key={img.path} className="relative overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-              <Image
-                src={img.url}
-                alt=""
-                width={img.width ?? 900}
-                height={img.height ?? 1200}
-                sizes="160px"
-                className="aspect-[3/4] w-full object-cover"
-              />
-              {index === 0 && (
-                <span className="absolute top-1 left-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[10px] text-white">대표</span>
-              )}
-            </li>
-          ))}
-        </ul>
+      <Section title="사진" hint="사진을 바꾸려면 삭제 후 새로 등록해 주세요.">
+        {design.images[0] && (
+          <div className="w-48 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
+            <Image
+              src={design.images[0].url}
+              alt=""
+              width={design.images[0].width ?? 900}
+              height={design.images[0].height ?? 1200}
+              sizes="192px"
+              className="h-auto w-full"
+            />
+          </div>
+        )}
       </Section>
 
       <Section title="공개 상태">

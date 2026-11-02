@@ -8,7 +8,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto w-full max-w-sm px-4 py-16">
       <h1 className="text-xl font-bold">관리자 로그인</h1>
-      <p className="mt-1 mb-6 text-sm text-zinc-500">nail-finder 운영자 전용이에요.</p>
+      <p className="mt-1 mb-6 text-sm text-zinc-500">Naily 운영자 전용이에요.</p>
       <Suspense>
         <LoginContent searchParams={searchParams} />
       </Suspense>
