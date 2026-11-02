@@ -7,7 +7,18 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { TAG_CATEGORY_LABELS, type Tag, type TagCategory } from "@/lib/tag-types";
+import type { Tag } from "@/lib/tag-types";
+import {
+  Choice,
+  Field,
+  Section,
+  SourceFields,
+  TagPicker,
+  inputClass,
+  type CreditInput,
+  type GenerationInput,
+  type SourceType,
+} from "../_components/form-parts";
 import { makeStoragePath, processImage } from "./image";
 import { createDesign } from "./actions";
 
@@ -15,11 +26,7 @@ const BUCKET = "design-images";
 const MAX_FILE_MB = 20; // 변환 전 원본 기준
 
 type LocalImage = { id: string; file: File; previewUrl: string };
-type SourceType = "admin" | "ai_generated";
-type Status = "approved" | "pending";
-
-const inputClass =
-  "w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900";
+type NewStatus = "approved" | "pending";
 
 export function DesignForm({ tags }: { tags: Tag[] }) {
   const [images, setImages] = useState<LocalImage[]>([]);
@@ -29,15 +36,14 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
   const [description, setDescription] = useState("");
   const [feasibilityNote, setFeasibilityNote] = useState("");
   const [sourceType, setSourceType] = useState<SourceType>("admin");
-  const [credit, setCredit] = useState({ site: "", url: "", author: "", license: "" });
-  const [generationMeta, setGenerationMeta] = useState({ tool: "", prompt: "" });
-  const [status, setStatus] = useState<Status>("approved");
+  const [credit, setCredit] = useState<CreditInput>({ site: "", url: "", author: "", license: "" });
+  const [generationMeta, setGenerationMeta] = useState<GenerationInput>({ tool: "", prompt: "" });
+  const [status, setStatus] = useState<NewStatus>("approved");
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<{ id: string; title: string } | null>(null);
 
-  // 미리보기용 임시 주소(blob:)는 다 쓰면 해제해야 메모리가 새지 않아요.
-  // 페이지를 떠날 때 남아 있는 미리보기 주소를 모두 해제해요.
+  // 페이지를 떠날 때 남아 있는 미리보기 주소(blob:)를 모두 해제해요. (메모리 누수 방지)
   const imagesRef = useRef<LocalImage[]>([]);
   useEffect(() => {
     imagesRef.current = images;
@@ -162,7 +168,10 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
     <form onSubmit={handleSubmit} className="flex flex-col gap-8">
       {saved && (
         <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-          <strong>「{saved.title}」</strong>을(를) 저장했어요. 다음 디자인을 이어서 등록하세요.
+          <strong>「{saved.title}」</strong>을(를) 저장했어요. 다음 디자인을 이어서 등록하세요.{" "}
+          <Link href={`/admin/designs/${saved.id}`} className="underline">
+            방금 저장한 디자인 보기
+          </Link>
         </div>
       )}
 
@@ -208,35 +217,14 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
       </Section>
 
       <Section title="4. 출처">
-        <div className="mb-3 flex gap-2">
-          <Choice checked={sourceType === "admin"} onChange={() => setSourceType("admin")} label="무료 이미지" />
-          <Choice checked={sourceType === "ai_generated"} onChange={() => setSourceType("ai_generated")} label="AI 생성" />
-        </div>
-        {sourceType === "admin" ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="사이트 *">
-              <input value={credit.site} onChange={(e) => setCredit({ ...credit, site: e.target.value })} className={inputClass} placeholder="예: Unsplash" />
-            </Field>
-            <Field label="라이선스 *">
-              <input value={credit.license} onChange={(e) => setCredit({ ...credit, license: e.target.value })} className={inputClass} placeholder="예: Unsplash License" />
-            </Field>
-            <Field label="원본 URL *">
-              <input type="url" value={credit.url} onChange={(e) => setCredit({ ...credit, url: e.target.value })} className={inputClass} placeholder="https://..." />
-            </Field>
-            <Field label="작가">
-              <input value={credit.author} onChange={(e) => setCredit({ ...credit, author: e.target.value })} className={inputClass} />
-            </Field>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <Field label="생성 도구/모델">
-              <input value={generationMeta.tool} onChange={(e) => setGenerationMeta({ ...generationMeta, tool: e.target.value })} className={inputClass} placeholder="예: Midjourney v7" />
-            </Field>
-            <Field label="프롬프트">
-              <textarea value={generationMeta.prompt} onChange={(e) => setGenerationMeta({ ...generationMeta, prompt: e.target.value })} rows={3} className={inputClass} />
-            </Field>
-          </div>
-        )}
+        <SourceFields
+          sourceType={sourceType}
+          onSourceType={setSourceType}
+          credit={credit}
+          onCredit={setCredit}
+          generationMeta={generationMeta}
+          onGenerationMeta={setGenerationMeta}
+        />
       </Section>
 
       <Section title="5. 공개 상태">
@@ -250,8 +238,8 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
 
       <div className="sticky bottom-0 -mx-4 border-t border-zinc-200 bg-white/90 px-4 py-3 backdrop-blur dark:border-zinc-800 dark:bg-black/80">
         <div className="flex items-center justify-between gap-3">
-          <Link href="/admin" className="text-sm text-zinc-500">
-            취소
+          <Link href="/admin/designs" className="text-sm text-zinc-500">
+            목록으로
           </Link>
           <button
             type="submit"
@@ -263,61 +251,6 @@ export function DesignForm({ tags }: { tags: Tag[] }) {
         </div>
       </div>
     </form>
-  );
-}
-
-// ---------------------------------------------------------------------
-// 아래는 폼을 구성하는 작은 컴포넌트들이에요.
-// ---------------------------------------------------------------------
-
-function Section({
-  title,
-  hint,
-  action,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
-          <h2 className="font-semibold">{title}</h2>
-          {hint && <p className="text-xs text-zinc-500">{hint}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="text-zinc-600 dark:text-zinc-400">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Choice({ checked, onChange, label }: { checked: boolean; onChange: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onChange}
-      aria-pressed={checked}
-      className={`rounded-full border px-4 py-1.5 text-sm ${
-        checked
-          ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-          : "border-zinc-300 dark:border-zinc-700"
-      }`}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -396,49 +329,6 @@ function ImagePicker({
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-function TagPicker({
-  tags,
-  selected,
-  onToggle,
-}: {
-  tags: Tag[];
-  selected: Set<number>;
-  onToggle: (id: number) => void;
-}) {
-  const categories = Object.keys(TAG_CATEGORY_LABELS) as TagCategory[];
-  return (
-    <div className="flex flex-col gap-4">
-      {categories.map((category) => (
-        <div key={category}>
-          <p className="mb-1.5 text-xs font-medium text-zinc-500">{TAG_CATEGORY_LABELS[category]}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {tags
-              .filter((tag) => tag.category === category)
-              .map((tag) => {
-                const on = selected.has(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => onToggle(tag.id)}
-                    aria-pressed={on}
-                    className={`rounded-full border px-3 py-1 text-sm ${
-                      on
-                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                        : "border-zinc-300 dark:border-zinc-700"
-                    }`}
-                  >
-                    {tag.name}
-                  </button>
-                );
-              })}
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

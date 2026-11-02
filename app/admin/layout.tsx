@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { signOut } from "@/app/login/actions";
+import { AdminNav } from "./admin-nav";
 
 // 관리자 화면은 로그인 확인이 끝나야 보여줄 수 있어서 "즉시 표시"를 기대하지 않아요.
 export const instant = false;
@@ -12,7 +13,7 @@ export const instant = false;
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
-      <header className="mb-6 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
+      <header className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-4 dark:border-zinc-800">
         <Link href="/admin" className="font-bold">
           nail-finder 관리자
         </Link>
@@ -20,8 +21,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <AdminBadge />
         </Suspense>
       </header>
+      <AdminNav />
       {/* 쿠키(로그인 정보)를 읽는 부분은 Suspense로 감싸야 해요. */}
-      <Suspense fallback={<p className="text-sm text-zinc-500">권한 확인 중…</p>}>
+      <Suspense fallback={<p className="text-sm text-zinc-500">불러오는 중…</p>}>
         <AdminGate>{children}</AdminGate>
       </Suspense>
     </div>
@@ -37,7 +39,10 @@ async function AdminBadge() {
   const user = await requireAdmin();
   return (
     <form action={signOut} className="flex items-center gap-3 text-sm">
-      <span className="text-zinc-500">{user.email}</span>
+      <Link href="/" className="text-zinc-500 hover:underline">
+        사이트 보기
+      </Link>
+      <span className="hidden text-zinc-500 sm:inline">{user.email}</span>
       <button type="submit" className="rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700">
         로그아웃
       </button>
