@@ -17,6 +17,8 @@ export type DesignCard = {
   description: string | null;
   image: DesignImage;
   tagIds: number[];
+  viewCount: number; // 인기순 정렬용
+  createdAt: string; // 최신순 정렬용
 };
 
 export type DesignDetail = {
@@ -55,18 +57,36 @@ export async function getApprovedDesigns(): Promise<DesignCard[]> {
   // 관계형 조회: designs와 연결된 design_images, design_tags를 한 번에 가져와요. (SQL의 JOIN과 비슷)
   const { data, error } = await supabase
     .from("designs")
-    .select("id, title, description, design_images(storage_path, width, height, sort_order), design_tags(tag_id)")
+    .select("id, title, description, view_count, created_at, design_images(storage_path, width, height, sort_order), design_tags(tag_id)")
     .eq("status", "approved")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(`디자인을 불러오지 못했어요: ${error.message}`);
 
-  type Row = { id: string; title: string; description: string | null; design_images: ImageRow[]; design_tags: { tag_id: number }[] };
+  type Row = {
+    id: string;
+    title: string;
+    description: string | null;
+    view_count: number;
+    created_at: string;
+    design_images: ImageRow[];
+    design_tags: { tag_id: number }[];
+  };
 
   return (data as Row[]).flatMap((row) => {
     const image = coverImage(supabase, row.design_images);
     if (!image) return []; // 이미지가 없는 디자인은 목록에서 빼요.
-    return [{ id: row.id, title: row.title, description: row.description, image, tagIds: row.design_tags.map((t) => t.tag_id) }];
+    return [
+      {
+        id: row.id,
+        title: row.title,
+        description: row.description,
+        image,
+        tagIds: row.design_tags.map((t) => t.tag_id),
+        viewCount: row.view_count,
+        createdAt: row.created_at,
+      },
+    ];
   });
 }
 

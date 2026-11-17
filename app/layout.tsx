@@ -1,17 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { SITE } from "@/lib/site";
+import { notoSansKr } from "./fonts";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 // 공유 미리보기 이미지 등 "상대 주소"를 완전한 주소로 바꿀 때 기준이 되는 사이트 주소.
 // Vercel이 배포할 때 실제 도메인을 환경변수로 알려줘요. 내 컴퓨터에서는 localhost를 써요.
@@ -35,16 +25,18 @@ export const metadata: Metadata = {
 };
 
 // 휴대폰 상단 상태 표시줄 색 등 화면 관련 설정 (항상 검정 테마)
+// viewportFit: "cover" → 아이폰 하단 홈바 영역까지 화면을 쓰고, 여백은 env(safe-area-inset-*)로 직접 줘요.
 export const viewport: Viewport = {
   themeColor: "#000000",
   colorScheme: "dark",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // className의 "dark": 항상 다크 테마로 고정 (globals.css 참고)
-    <html lang="ko" className={`dark ${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+    // className의 "dark": 관리자 화면의 dark: 스타일을 항상 켜요 (globals.css 참고)
+    <html lang="ko" className={`dark ${notoSansKr.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col bg-canvas text-fg">{children}</body>
     </html>
   );
 }

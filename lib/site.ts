@@ -3,7 +3,16 @@ export const SITE = {
   name: "Naily",
   nameKo: "네일리",
   tagline: "네일샵에서 보여줄 디자인을 찾아보세요",
-  // 카카오톡 채널 1:1 채팅 (문의하기)
+  // 카카오톡 채널 1:1 채팅 (제휴·문의하기)
   kakaoChatUrl: "https://pf.kakao.com/_xmbQWX/chat",
   kakaoChannelUrl: "https://pf.kakao.com/_xmbQWX",
+  // 인스타그램
+  instagramHandle: "naily_korea",
+  instagramUrl: "https://www.instagram.com/naily_korea",
+  // 카카오페이 송금 링크 (후원하기). 카카오페이 앱 > 송금코드 > 링크 복사로 받은 주소예요.
+  // 개인 계정과 연결된 값이라 저장소를 공개(public)로 바꿀 때는 주의하세요.
+  kakaoPayUrl: "https://qr.kakaopay.com/FGYdTu7TZ",
 };
+
+// 화면 공통 여백: 모바일 16 / 태블릿 24 / PC 32 / 넓은 PC는 1200px 가운데 정렬 (Figma Foundation)
+export const CONTAINER = "mx-auto w-full max-w-[1200px] px-4 md:px-6 lg:px-8 xl:px-0";

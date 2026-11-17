@@ -18,7 +18,7 @@ export type Tag = {
   sort_order: number;
 };
 
-// 화면에 보여줄 카테고리 이름과 순서
+// DB의 카테고리 이름 (관리자 화면에서 사용)
 export const TAG_CATEGORY_LABELS: Record<TagCategory, string> = {
   color: "색상",
   shape: "모양",
@@ -27,3 +27,13 @@ export const TAG_CATEGORY_LABELS: Record<TagCategory, string> = {
   mood: "분위기",
   season: "계절",
 };
+
+// 사용자 필터 화면의 그룹 (Figma SCREEN 04)
+// DB 카테고리 6개를 화면에서는 4개 그룹으로 묶어서 보여줘요.
+// 필터 규칙(같은 카테고리는 OR, 다른 카테고리는 AND)은 DB 카테고리 기준으로 동작해요.
+export const FILTER_GROUPS: { label: string; categories: TagCategory[] }[] = [
+  { label: "컬러", categories: ["color"] },
+  { label: "스타일", categories: ["technique"] },
+  { label: "쉐입 · 길이", categories: ["shape", "length"] },
+  { label: "무드 · 시즌", categories: ["mood", "season"] },
+];

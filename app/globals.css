@@ -1,31 +1,119 @@
 @import "tailwindcss";
 
 /*
- * Naily는 항상 검정 배경(다크 테마)을 써요.
- *
- * Tailwind의 dark: 스타일은 원래 "기기가 다크 모드일 때"만 적용돼요.
- * 아래 한 줄로 "html 태그에 dark 클래스가 있을 때" 적용되도록 바꾸고,
- * app/layout.tsx의 <html>에 dark 클래스를 고정으로 넣어서 언제나 다크 테마가 되게 했어요.
- * 나중에 밝은 테마로 돌아가고 싶으면 layout.tsx에서 dark 클래스만 빼면 돼요.
+ * Naily 디자인 토큰 (Figma "00 Foundation" 기준)
+ * ----------------------------------------------------------------------
+ * 1) :root 의 CSS 변수 이름은 Figma Dev Mode에 보이는 이름과 똑같아요. (--color-bg-base 등)
+ *    피그마에서 색을 바꾸면 여기 값만 바꾸면 돼요.
+ * 2) 아래 @theme 에서 이 변수들을 Tailwind 클래스로 연결해요.
+ *    예) bg-canvas, bg-surface, text-fg, text-fg-secondary, border-line, bg-point
+ * 컴포넌트에서는 HEX 색 대신 이 클래스(토큰)를 써 주세요.
  */
-@custom-variant dark (&:where(.dark, .dark *));
-
 :root {
-  --background: #000000;
-  --foreground: #ededed;
-  /* 스크롤바, 입력창, 날짜 선택기 같은 브라우저 기본 요소도 어두운 색으로 */
+  /* 배경 */
+  --color-bg-base: #000000; /* 페이지 기본 배경 */
+  --color-bg-surface: #141416; /* 입력창 · 이미지 스켈레톤 */
+  --color-bg-elevated: #1c1c1e; /* 바텀시트 · 드로어 */
+  --color-bg-muted: #2c2c2e; /* 기본 칩 · 보조 버튼 */
+  --color-bg-inverse: #ffffff; /* 주요 버튼 · 선택된 칩 */
+  --color-bg-dim: rgba(0, 0, 0, 0.6); /* 모달·드로어 뒤 딤 */
+  /* 테두리 */
+  --color-border-default: #2c2c2e;
+  --color-border-subtle: #1c1c1e;
+  /* 텍스트 */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #aeaeb2;
+  --color-text-tertiary: #6e6e73;
+  --color-text-inverse: #000000;
+  /* 포인트 · 상태 */
+  --color-accent-point: #ff7aa2; /* Naily Rose: 배지 · 활성 표시처럼 아주 작은 면적에만 */
+  --color-status-danger: #ff453a;
+  /* 카카오 브랜드 (카카오 버튼 가이드: 다크 테마에서도 노란색 유지) */
+  --color-brand-kakao: #fee500;
+  --color-brand-kakao-label: #191919;
+  --color-brand-kakaopay: #ffeb00; /* 카카오페이 결제수단 가이드: 로고 주변 배경은 이 색만 */
+
+  /* 스크롤바, 입력창 같은 브라우저 기본 요소도 어두운 색으로 */
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--color-bg-base); /* bg-canvas (text-base 글자 크기 클래스와 겹치지 않게 canvas라고 이름 붙였어요) */
+  --color-surface: var(--color-bg-surface);
+  --color-elevated: var(--color-bg-elevated);
+  --color-muted: var(--color-bg-muted);
+  --color-inverse: var(--color-bg-inverse);
+  --color-dim: var(--color-bg-dim);
+  --color-line: var(--color-border-default);
+  --color-line-subtle: var(--color-border-subtle);
+  --color-fg: var(--color-text-primary);
+  --color-fg-secondary: var(--color-text-secondary);
+  --color-fg-tertiary: var(--color-text-tertiary);
+  --color-fg-inverse: var(--color-text-inverse);
+  --color-point: var(--color-accent-point);
+  --color-danger: var(--color-status-danger);
+  --color-kakao: var(--color-brand-kakao);
+  --color-kakao-label: var(--color-brand-kakao-label);
+  --color-kakaopay: var(--color-brand-kakaopay);
+
+  --font-sans: var(--font-noto-sans-kr), system-ui, sans-serif;
+
+  /* 열고 닫히는 화면(드로어, 바텀시트, 필터, 팝업) 애니메이션 */
+  --animate-slide-in-left: slide-in-left 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-in-right: slide-in-right 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-slide-up: slide-up 250ms ease-out;
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-pop-in: pop-in 200ms ease-out;
 }
 
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* "움직임 줄이기"를 켠 사용자에게는 애니메이션을 끄기 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * 관리자 화면은 Tailwind의 dark: 스타일로 만들어져 있어요.
+ * <html class="dark">일 때 dark: 스타일이 적용되도록 해서 항상 검정 테마로 보이게 해요.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  word-break: keep-all; /* 한국어 단어 중간에서 줄이 바뀌지 않게 */
+}
+
+/* 가로 스크롤 영역의 스크롤바 숨기기 (칩 목록 등) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

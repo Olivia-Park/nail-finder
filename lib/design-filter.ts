@@ -1,4 +1,5 @@
-// 태그 필터 + 검색 규칙. DB나 서버 기능을 쓰지 않는 "순수 함수"라서 어디서나 쓸 수 있고 테스트하기 쉬워요.
+// 태그 필터 · 검색 · 정렬 규칙과 주소(URL) 만들기.
+// DB나 서버 기능을 쓰지 않는 "순수 함수"라서 서버·브라우저 어디서나 쓸 수 있고 테스트하기 쉬워요.
 import type { Tag, TagCategory } from "@/lib/tag-types";
 
 type Filterable = { title: string; description: string | null; tagIds: number[] };
@@ -57,18 +58,24 @@ const SYNONYMS: Record<string, string[]> = {
   긴: ["롱"],
 };
 
+// "네일"은 모든 디자인에 해당하는 말이라 검색어에서 빼요. ("프렌치 네일" → "프렌치")
+const STOP_WORDS = new Set(["네일", "nail"]);
+
 const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, "");
 
 export function filterByQuery<T extends Filterable>(designs: T[], query: string, tags: Tag[]): T[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.replace(/^#/, "").replace(/네일$/, "") || w) // "#웨딩네일" → "웨딩"
+    .filter((w) => w && !STOP_WORDS.has(w));
   if (words.length === 0) return designs;
 
   const tagName = new Map(tags.map((t) => [t.id, t.name]));
 
   return designs.filter((design) => {
-    const text = normalize(
-      [design.title, design.description ?? "", ...design.tagIds.map((id) => tagName.get(id) ?? "")].join(" "),
-    );
+    const text = normalize([design.title, design.description ?? "", ...design.tagIds.map((id) => tagName.get(id) ?? "")].join(" "));
     return words.every((word) => {
       const candidates = [word, ...(SYNONYMS[word] ?? [])];
       return candidates.some((c) => text.includes(normalize(c)));
@@ -77,8 +84,34 @@ export function filterByQuery<T extends Filterable>(designs: T[], query: string,
 }
 
 // ---------------------------------------------------------------------
+// 정렬
+// latest: 최신순(기본) / popular: 인기순(상세 페이지 조회수)
+// ---------------------------------------------------------------------
+export type SortKey = "latest" | "popular";
+
+export const SORT_LABELS: Record<SortKey, string> = { latest: "최신순", popular: "인기순" };
+
+export function sortDesigns<T extends { createdAt: string; viewCount: number }>(designs: T[], sort: SortKey): T[] {
+  const byLatest = (a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
+  if (sort === "popular") return [...designs].sort((a, b) => b.viewCount - a.viewCount || byLatest(a, b));
+  return [...designs].sort(byLatest);
+}
+
+// ---------------------------------------------------------------------
+// 인기 태그: 공개된 디자인에 가장 많이 붙어 있는 태그 (검색 화면)
+// ---------------------------------------------------------------------
+export function popularTags(designs: { tagIds: number[] }[], tags: Tag[], limit = 10): Tag[] {
+  const count = new Map<number, number>();
+  for (const d of designs) for (const id of d.tagIds) count.set(id, (count.get(id) ?? 0) + 1);
+  return tags
+    .filter((t) => count.has(t.id))
+    .sort((a, b) => count.get(b.id)! - count.get(a.id)! || a.sort_order - b.sort_order)
+    .slice(0, limit);
+}
+
+// ---------------------------------------------------------------------
 // 주소(URL) 만들기·읽기
-// 홈 주소 예) /?q=웨딩&tags=red,round
+// 홈 주소 예) /?tags=french,nude&sort=popular   (기본값인 최신순은 주소에서 생략)
 // ---------------------------------------------------------------------
 
 // 주소의 ?tags=red,round 값을 ['red', 'round']로 바꿔요.
@@ -91,17 +124,19 @@ export function parseQueryParam(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : (value ?? "")).trim().slice(0, 50);
 }
 
-export function homeHref({ q, tags }: { q: string; tags: string[] }): string {
+export function parseSortParam(value: string | string[] | undefined): SortKey {
+  return value === "popular" ? "popular" : "latest";
+}
+
+export function homeHref({ tags = [], sort = "latest" }: { tags?: string[]; sort?: SortKey }): string {
   const params = new URLSearchParams();
-  if (q) params.set("q", q);
   if (tags.length > 0) params.set("tags", tags.join(","));
+  if (sort !== "latest") params.set("sort", sort);
   // URLSearchParams는 쉼표를 %2C로 바꾸는데, 주소를 읽기 좋게 쉼표로 되돌려요.
   const query = params.toString().replace(/%2C/g, ",");
   return query ? `/?${query}` : "/";
 }
 
-// 태그 칩을 눌렀을 때 이동할 주소. 선택돼 있으면 빼고, 아니면 더해요. 검색어는 유지해요.
-export function toggleTagHref(selected: string[], slug: string, q = ""): string {
-  const next = selected.includes(slug) ? selected.filter((s) => s !== slug) : [...selected, slug];
-  return homeHref({ q, tags: next });
+export function searchHref(q: string): string {
+  return q ? `/search?q=${encodeURIComponent(q)}` : "/search";
 }

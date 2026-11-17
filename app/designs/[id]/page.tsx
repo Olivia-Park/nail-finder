@@ -9,6 +9,7 @@ import { getDesign } from "@/lib/data/designs";
 import { getTags } from "@/lib/data/tags";
 import { homeHref } from "@/lib/design-filter";
 import { ShareButton } from "./share-button";
+import { ViewCounter } from "./view-counter";
 
 // 페이지 제목과 "공유 미리보기"(카카오톡·인스타 등에 링크를 붙였을 때 뜨는 카드) 정보
 export async function generateMetadata({ params }: PageProps<"/designs/[id]">): Promise<Metadata> {
@@ -53,6 +54,7 @@ async function DesignDetail({ params }: { params: PageProps<"/designs/[id]">["pa
 
   return (
     <article>
+      <ViewCounter designId={design.id} />
       {/* 사진은 원래 비율 그대로 보여줘요. (핀터레스트처럼) */}
       <div className="overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-900">
         <Image
@@ -81,7 +83,7 @@ async function DesignDetail({ params }: { params: PageProps<"/designs/[id]">["pa
           {designTags.map((tag) => (
             <li key={tag.id}>
               <Link
-                href={homeHref({ q: "", tags: [tag.slug] })}
+                href={homeHref({ tags: [tag.slug] })}
                 className="block rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
                 #{tag.name}
