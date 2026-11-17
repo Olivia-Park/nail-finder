@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 const MENU = [
   { href: "/admin/designs/new", label: "디자인 등록", ready: true },
   { href: "/admin/designs", label: "디자인 목록", ready: true },
-  { href: "/admin/notices", label: "공지사항", ready: false },
+  { href: "/admin/notices", label: "공지사항", ready: true },
+  { href: "/admin/banners", label: "배너", ready: true },
   { href: "/admin/members", label: "회원 관리", ready: false },
 ];
 

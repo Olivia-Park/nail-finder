@@ -14,7 +14,7 @@ type MenuItem = { label: string; href: string; external?: boolean; soon?: boolea
 
 const MENU: MenuItem[] = [
   { label: "홈", href: "/" },
-  { label: "공지사항", href: "/notice", soon: true }, // 다음 단계에서 열려요
+  { label: "공지사항", href: "/notice" },
   { label: "후원하기", href: "/support" },
   { label: "제휴 · 문의하기", href: SITE.kakaoChatUrl, external: true },
 ];

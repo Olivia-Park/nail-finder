@@ -16,11 +16,12 @@ export type ProcessedImage = {
   extension: "webp" | "jpg";
 };
 
-export async function processImage(file: File): Promise<ProcessedImage> {
+// maxEdge: 긴 변 최대 픽셀. 배너처럼 큰 이미지가 필요할 때만 바꿔서 불러요. (예: PC 배너 2400)
+export async function processImage(file: File, maxEdge = MAX_EDGE): Promise<ProcessedImage> {
   // imageOrientation: 휴대폰 사진이 옆으로 누워 보이는 문제를 막아요. (EXIF 회전 정보 반영)
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
 
-  const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
 
@@ -50,11 +51,13 @@ function toBlob(canvas: HTMLCanvasElement, type: string): Promise<Blob> {
   });
 }
 
-// Storage 안 저장 경로: designs/2026/10/랜덤ID.webp
+// Storage 안 저장 경로: designs/2026/10/랜덤ID.webp (공지 이미지는 notices/…, 배너는 banners/…)
 // 날짜 폴더로 나누면 나중에 대시보드에서 찾기 쉬워요. 이름은 겹치지 않게 랜덤으로 만들어요.
-export function makeStoragePath(extension: string): string {
+export type StorageFolder = "designs" | "notices" | "banners";
+
+export function makeStoragePath(extension: string, folder: StorageFolder = "designs"): string {
   const now = new Date();
   const yyyy = now.getFullYear();
   const mm = String(now.getMonth() + 1).padStart(2, "0");
-  return `designs/${yyyy}/${mm}/${crypto.randomUUID()}.${extension}`;
+  return `${folder}/${yyyy}/${mm}/${crypto.randomUUID()}.${extension}`;
 }

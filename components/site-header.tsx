@@ -58,10 +58,11 @@ export function SiteHeader() {
 
 // 서브 페이지용 헤더 (Figma: 공지사항 화면의 Header (Sub))
 // 왼쪽 ← 뒤로가기 + 페이지 제목. 이전 기록이 없으면(링크로 바로 들어온 경우) 홈으로 가요.
-export function SubHeader({ title }: { title: string }) {
+// narrow: 본문 폭이 좁은 페이지(공지사항 720px)에서 PC 헤더도 같은 폭으로 맞춰요.
+export function SubHeader({ title, narrow = false }: { title: string; narrow?: boolean }) {
   return (
     <header className="sticky top-0 z-40 bg-canvas">
-      <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-1 pr-4 pl-1 lg:h-[72px]">
+      <div className={`mx-auto flex h-14 w-full items-center gap-1 pr-4 pl-1 lg:h-[72px] ${narrow ? "max-w-[720px] lg:-translate-x-3" : "max-w-[1200px]"}`}>
         <BackButton />
         <h1 className="text-[17px] leading-6 font-bold tracking-[-0.005em]">{title}</h1>
       </div>
