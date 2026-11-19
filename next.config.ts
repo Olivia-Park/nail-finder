@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // 개발 중(npm run dev)에만 보이는 Next.js 개발 도구 버튼("N", "1 Issue")의 위치.
+  // 기본값(왼쪽 아래)은 관리자 사이드바의 로그아웃 버튼을 가려서 오른쪽 아래로 옮겨요. 배포된 사이트에는 안 보여요.
+  devIndicators: { position: "bottom-right" },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export type CurrentUser = {
   id: string;
   email: string | null;
+  nickname: string | null;
   role: "user" | "nailist" | "admin";
 };
 
@@ -24,13 +25,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   // 역할(role)은 DB의 profiles에 있어요. RLS 덕분에 내 행만 읽을 수 있어요.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, nickname")
     .eq("id", claims.sub)
     .single();
 
   return {
     id: claims.sub,
     email: (claims.email as string | undefined) ?? null,
+    nickname: (profile?.nickname as string | null | undefined) ?? null,
     role: (profile?.role as CurrentUser["role"]) ?? "user",
   };
 });
@@ -38,7 +40,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 // 관리자가 아니면 이 아래 코드는 실행되지 않아요.
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/admin");
-  if (user.role !== "admin") redirect("/login?error=not_admin");
+  if (!user) redirect("/admin/login");
+  if (user.role !== "admin") redirect("/admin/login?error=not_admin");
   return user;
 }

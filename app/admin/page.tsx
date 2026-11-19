@@ -1,7 +1,25 @@
-// 관리자 홈 (/admin): 지금은 디자인 목록으로 바로 보내요.
-// 나중에 "오늘 등록 수, 검수 대기 수, 신규 회원" 같은 요약 대시보드를 여기에 만들 수 있어요.
-import { redirect } from "next/navigation";
+// 관리자 홈 (/admin · Figma ADMIN 01)
+// 오늘의 핵심 숫자(방문자 · 찜 · 신규 가입)를 Today Report 카드 하나로 보여줘요.
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { PageHeader } from "@/components/admin/ui";
+import { getTodayStats } from "@/lib/data/admin-stats";
+import { TodayReport, TodayReportSkeleton } from "./today-report";
 
-export default function AdminHome() {
-  redirect("/admin/designs");
+export const metadata: Metadata = { title: "관리자 홈" };
+
+export default function AdminHomePage() {
+  return (
+    <>
+      <PageHeader title="홈" />
+      <Suspense fallback={<TodayReportSkeleton />}>
+        <Report />
+      </Suspense>
+    </>
+  );
+}
+
+async function Report() {
+  const stats = await getTodayStats();
+  return <TodayReport stats={stats} />;
 }

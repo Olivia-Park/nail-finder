@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { VisitTracker } from "@/components/visit-tracker";
 import { SITE } from "@/lib/site";
 import { notoSansKr } from "./fonts";
 import "./globals.css";
@@ -34,9 +35,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // className의 "dark": 관리자 화면의 dark: 스타일을 항상 켜요 (globals.css 참고)
+    // className의 "dark": 사용자 화면의 dark: 스타일을 항상 켜요. (관리자 화면은 흰색 테마라 제외 · globals.css 참고)
     <html lang="ko" className={`dark ${notoSansKr.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-canvas text-fg">{children}</body>
+      <body className="flex min-h-full flex-col bg-canvas text-fg">
+        {children}
+        <VisitTracker />
+      </body>
     </html>
   );
 }

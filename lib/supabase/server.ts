@@ -7,8 +7,14 @@
 // (cacheComponents 설정이 켜져 있으면 Suspense 밖에서 cookies()를 읽을 때 에러가 나요.)
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export async function createClient() {
+  // connection(): "이 코드는 실제 요청이 들어온 뒤에만 실행해" 라는 표시예요.
+  // Supabase는 로그인 토큰 만료를 확인할 때 현재 시간(Date.now())을 써요.
+  // Next.js는 페이지를 미리 그려 둘 때(prerender) 현재 시간처럼 매번 달라지는 값을 쓰면
+  // "Blocking Route / Date.now()" 오류를 내기 때문에, 먼저 요청 시점으로 넘겨 둬요.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(

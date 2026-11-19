@@ -6,12 +6,16 @@
 //    쿠키에 다시 써 줘요. Server Component는 쿠키를 쓸 수 없어서 이 일을 여기서 해야 해요.
 //
 // 2) /admin 1차 문지기
-//    로그인하지 않은 사람이 /admin에 오면 로그인 페이지로 돌려보내요.
+//    로그인하지 않은 사람이 /admin에 오면 관리자 로그인 페이지(/admin/login)로 돌려보내요.
 //    "관리자인지"는 DB를 봐야 알 수 있어서, 그 검사는 app/admin/layout.tsx에서 한 번 더 해요.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ADMIN_LOGIN_PATH, PATHNAME_HEADER } from "@/lib/admin-paths";
 
 export async function updateSession(request: NextRequest) {
+  // 관리자 레이아웃이 "지금 로그인 페이지인지" 알 수 있도록 현재 주소를 요청 헤더에 담아 넘겨요.
+  // (레이아웃은 주소를 직접 알 수 없어요.) 브라우저가 같은 이름의 헤더를 보내도 여기서 항상 덮어써요.
+  request.headers.set(PATHNAME_HEADER, request.nextUrl.pathname);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -42,9 +46,10 @@ export async function updateSession(request: NextRequest) {
   const isLoggedIn = Boolean(data?.claims);
 
   const { pathname, search } = request.nextUrl;
-  if (!isLoggedIn && pathname.startsWith("/admin")) {
+  // 로그인 페이지 자체는 빼야 해요. (안 그러면 로그인 페이지 → 로그인 페이지로 무한 이동)
+  if (!isLoggedIn && pathname.startsWith("/admin") && pathname !== ADMIN_LOGIN_PATH) {
     const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    loginUrl.pathname = ADMIN_LOGIN_PATH;
     loginUrl.search = `?next=${encodeURIComponent(pathname + search)}`;
     const redirect = NextResponse.redirect(loginUrl);
     // 갱신된 쿠키가 있다면 리다이렉트 응답에도 옮겨 담아요.

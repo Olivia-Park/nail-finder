@@ -35,6 +35,35 @@
 
   /* 스크롤바, 입력창 같은 브라우저 기본 요소도 어두운 색으로 */
   color-scheme: dark;
+
+  /*
+   * 관리자 화면 토큰 (Figma "A0 Admin Foundation" · 변수 "Naily Admin Tokens")
+   * 관리자는 사용자 화면(검정)과 반대로 흰 배경 + 검정 글씨예요. 색은 상태를 알릴 때만 써요.
+   */
+  --admin-bg-base: #ffffff; /* 콘텐츠 · 카드 */
+  --admin-bg-subtle: #f7f7f8; /* 페이지 배경 · 표 머리칸 */
+  --admin-bg-muted: #f0f0f2; /* 선택된 메뉴 · 비활성 입력 */
+  --admin-bg-inverse: #111111; /* 주요 버튼 · 선택 칩 */
+  --admin-bg-dim: rgba(0, 0, 0, 0.4); /* 팝업 뒤 딤 */
+  --admin-border-default: #e4e4e7;
+  --admin-border-strong: #d1d1d6; /* 입력창 테두리 */
+  --admin-text-primary: #111111;
+  --admin-text-secondary: #52525b;
+  --admin-text-tertiary: #8e8e93;
+  --admin-text-inverse: #ffffff;
+  --admin-status-success: #16a34a;
+  --admin-status-success-bg: #ecfdf3;
+  --admin-status-success-border: #abefc6;
+  --admin-status-danger: #dc2626;
+  --admin-status-danger-bg: #fef2f2;
+  --admin-status-danger-border: #fecaca;
+  --admin-status-warning: #d97706;
+  --admin-status-warning-bg: #fffbeb;
+  --admin-status-warning-border: #fde68a;
+  --admin-status-info: #2563eb;
+  --admin-status-info-bg: #eff6ff;
+  --admin-status-info-border: #bfdbfe;
+  --admin-accent-point: #ff4d85;
 }
 
 @theme inline {
@@ -55,6 +84,32 @@
   --color-kakao: var(--color-brand-kakao);
   --color-kakao-label: var(--color-brand-kakao-label);
   --color-kakaopay: var(--color-brand-kakaopay);
+
+  /* 관리자 전용 (클래스 이름이 a-로 시작: bg-a-subtle, text-a-fg, border-a-line …) */
+  --color-a-base: var(--admin-bg-base);
+  --color-a-subtle: var(--admin-bg-subtle);
+  --color-a-muted: var(--admin-bg-muted);
+  --color-a-inverse: var(--admin-bg-inverse);
+  --color-a-dim: var(--admin-bg-dim);
+  --color-a-line: var(--admin-border-default);
+  --color-a-line-strong: var(--admin-border-strong);
+  --color-a-fg: var(--admin-text-primary);
+  --color-a-fg-secondary: var(--admin-text-secondary);
+  --color-a-fg-tertiary: var(--admin-text-tertiary);
+  --color-a-fg-inverse: var(--admin-text-inverse);
+  --color-a-success: var(--admin-status-success);
+  --color-a-success-bg: var(--admin-status-success-bg);
+  --color-a-success-line: var(--admin-status-success-border);
+  --color-a-danger: var(--admin-status-danger);
+  --color-a-danger-bg: var(--admin-status-danger-bg);
+  --color-a-danger-line: var(--admin-status-danger-border);
+  --color-a-warning: var(--admin-status-warning);
+  --color-a-warning-bg: var(--admin-status-warning-bg);
+  --color-a-warning-line: var(--admin-status-warning-border);
+  --color-a-info: var(--admin-status-info);
+  --color-a-info-bg: var(--admin-status-info-bg);
+  --color-a-info-line: var(--admin-status-info-border);
+  --color-a-point: var(--admin-accent-point);
 
   --font-sans: var(--font-noto-sans-kr), system-ui, sans-serif;
 
@@ -98,10 +153,16 @@
 }
 
 /*
- * 관리자 화면은 Tailwind의 dark: 스타일로 만들어져 있어요.
- * <html class="dark">일 때 dark: 스타일이 적용되도록 해서 항상 검정 테마로 보이게 해요.
+ * dark: 스타일은 <html class="dark"> 안에서 적용돼요. (사용자 화면은 항상 검정)
+ * 단, 관리자 화면(.admin-light 안)은 흰색 테마라서 dark: 스타일이 적용되지 않게 빼요.
  */
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.admin-light, .admin-light *)));
+
+/* 관리자 화면: 흰색 테마 기본값 (배경색은 각 화면에서 bg-a-… 클래스로 정해요) */
+.admin-light {
+  color-scheme: light; /* 스크롤바 · 날짜 입력 같은 브라우저 기본 요소도 밝게 */
+  color: var(--admin-text-primary);
+}
 
 body {
   background: var(--color-bg-base);
