@@ -5,7 +5,7 @@
 import { updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { validateDesignFields, type DesignFieldsInput } from "../validation";
+import { isNewSourceChoice, validateDesignFields, type DesignFieldsInput } from "../validation";
 
 export type NewDesignInput = DesignFieldsInput & {
   images: { path: string; width: number; height: number }[];
@@ -16,6 +16,8 @@ export type CreateDesignResult = { ok: true; id: string } | { ok: false; error: 
 export async function createDesign(input: NewDesignInput): Promise<CreateDesignResult> {
   await requireAdmin();
 
+  // 새 디자인은 기여자 · 네일리스트 · AI 생성 중에서만 고를 수 있어요.
+  if (!isNewSourceChoice(input.sourceType)) return { ok: false, error: "출처를 선택해 주세요." };
   const checked = validateDesignFields(input);
   if (!checked.ok) return checked;
 

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { NoticeBody } from "@/components/notice/notice-body";
 import { createClient } from "@/lib/supabase/client";
-import { Choice, Field, Section, inputClass } from "../designs/_components/form-parts";
+import { Choice, Field, Section, inputClass } from "../designs/_components/legacy-form-parts";
 import { makeStoragePath, processImage } from "../designs/new/image";
 import { createNotice, updateNotice, type NoticeInput } from "./actions";
 

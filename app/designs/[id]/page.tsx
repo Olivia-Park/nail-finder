@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getDesign } from "@/lib/data/designs";
 import { getTags } from "@/lib/data/tags";
 import { homeHref } from "@/lib/design-filter";
+import { isPersonCredit, isStockCredit } from "@/lib/design-source";
 import { ShareButton } from "./share-button";
 import { ViewCounter } from "./view-counter";
 
@@ -109,7 +110,16 @@ async function DesignDetail({ params }: { params: PageProps<"/designs/[id]">["pa
         </div>
       </div>
 
-      {design.credit && (
+      {/* 출처: 기여자 · 네일리스트 이름은 DB에 가린 값(박*원)으로만 저장돼 있어요. */}
+      {isPersonCredit(design.credit) && (
+        <p className="mt-6 text-xs text-zinc-400">
+          {design.sourceType === "nailist" ? "시술 · 사진" : "사진 제공"}: {design.credit.name}
+          {design.sourceType === "nailist" ? " 네일리스트" : " 님"}
+          {design.credit.shopName && ` · ${design.credit.shopName}`}
+          {design.credit.nailistName && ` · 시술 ${design.credit.nailistName} 네일리스트`}
+        </p>
+      )}
+      {isStockCredit(design.credit) && (
         <p className="mt-6 text-xs text-zinc-400">
           사진:{" "}
           <a href={design.credit.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">

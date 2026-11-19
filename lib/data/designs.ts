@@ -5,6 +5,7 @@
 // DB의 design_images 테이블은 여러 장을 담을 수 있는 구조로 남겨 두고, 지금은 대표 이미지 1장만 써요.
 // 나중에 네일리스트 포트폴리오처럼 여러 장이 필요해지면 DB를 바꾸지 않고 화면만 늘리면 돼요.
 import { cacheLife, cacheTag } from "next/cache";
+import type { DesignCredit, SourceType } from "@/lib/design-source";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const BUCKET = "design-images";
@@ -25,8 +26,8 @@ export type DesignDetail = {
   id: string;
   title: string;
   description: string | null;
-  sourceType: "admin" | "ai_generated" | "nailist";
-  credit: { site: string; url: string; author: string | null; license: string } | null;
+  sourceType: SourceType;
+  credit: DesignCredit | null; // 기여자 · 네일리스트 이름은 DB에 이미 가린 값(박*원)으로 저장돼 있어요.
   image: DesignImage;
   tagIds: number[];
 };

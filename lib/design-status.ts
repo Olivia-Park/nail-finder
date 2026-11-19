@@ -9,12 +9,13 @@ export const STATUS_LABELS: Record<DesignStatus, string> = {
   rejected: "반려",
 };
 
-export const STATUS_BADGE_CLASS: Record<DesignStatus, string> = {
-  approved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  pending: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
-  hidden: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
-  rejected: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
-};
+// 관리자 상태 배지 색 (Figma: 공개=초록 · 검수 대기=노랑 · 숨김=회색 · 반려=빨강)
+export const STATUS_TONE = {
+  approved: "success",
+  pending: "warning",
+  hidden: "neutral",
+  rejected: "danger",
+} as const satisfies Record<DesignStatus, string>;
 
 export function isDesignStatus(value: unknown): value is DesignStatus {
   return typeof value === "string" && (DESIGN_STATUSES as readonly string[]).includes(value);

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Choice, Field, Section, inputClass } from "../designs/_components/form-parts";
+import { Choice, Field, Section, inputClass } from "../designs/_components/legacy-form-parts";
 import { makeStoragePath, processImage } from "../designs/new/image";
 import { createBanner, updateBanner } from "./actions";
 

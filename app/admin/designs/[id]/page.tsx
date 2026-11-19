@@ -1,10 +1,14 @@
 // 디자인 수정 (/admin/designs/디자인ID)
 // 폴더 이름의 [id]는 "주소의 이 자리에 오는 값을 id라는 이름으로 받는다"는 뜻이에요. (동적 경로)
-import Link from "next/link";
+// 등록 화면과 같은 폼을 "수정 모드"로 써요.
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/admin/ui";
 import { getAdminDesign } from "@/lib/data/admin-designs";
 import { getTags } from "@/lib/data/tags";
-import { EditForm } from "./edit-form";
+import { DesignForm } from "../_components/design-form";
+
+export const metadata: Metadata = { title: "디자인 수정" };
 
 export default async function EditDesignPage({ params }: PageProps<"/admin/designs/[id]">) {
   const { id } = await params;
@@ -16,14 +20,10 @@ export default async function EditDesignPage({ params }: PageProps<"/admin/desig
   if (!design) notFound();
 
   return (
-    <section>
-      <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">디자인 수정</h1>
-        <Link href="/admin/designs" className="text-sm text-zinc-500 hover:underline">
-          목록으로
-        </Link>
-      </div>
-      <EditForm design={design} tags={tags} />
-    </section>
+    <>
+      <PageHeader title="디자인 수정" />
+      {/* key: 다른 디자인으로 이동하면 폼을 새로 만들어요. */}
+      <DesignForm key={design.id} tags={tags} design={design} />
+    </>
   );
 }
