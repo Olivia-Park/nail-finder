@@ -1,6 +1,7 @@
 // 관리자용 공지사항 데이터. (서버 전용, 캐시하지 않음)
 // 관리자 권한(쿠키)으로 조회해서 비공개 · 예약 공지까지 모두 보여요.
 import type { NoticeImage, NoticeImageRef } from "@/lib/notice-format";
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "design-images";
@@ -47,6 +48,7 @@ function toRow(row: Row, now: number): AdminNoticeRow {
 // 정렬: 고정 공지 → 최신 게시일(예약은 예정 시각) 순
 export async function getAdminNotices(): Promise<AdminNoticeRow[]> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase
     .from("notices")
     .select("id, title, is_pinned, is_published, published_at, updated_at")
@@ -59,6 +61,7 @@ export async function getAdminNotices(): Promise<AdminNoticeRow[]> {
 
 export async function getAdminNotice(id: number): Promise<AdminNotice | null> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase
     .from("notices")
     .select("id, title, content_html, images, is_pinned, is_published, published_at, updated_at")

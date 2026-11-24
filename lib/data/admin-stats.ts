@@ -1,5 +1,6 @@
 // 관리자 홈 Today Report 데이터 (서버 전용, 캐시하지 않음)
 // DB 함수 admin_today_stats() (0008_site_visits.sql)가 한국 시간 오늘 0시부터 지금까지를 세어 줘요.
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type TodayStats = {
@@ -12,6 +13,7 @@ export type TodayStats = {
 
 export async function getTodayStats(): Promise<TodayStats> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase.rpc("admin_today_stats");
   if (error) throw new Error(`Today Report를 불러오지 못했어요: ${error.message}`);
   const row = data as TodayStats;
@@ -53,6 +55,7 @@ const totalsOf = (t: Record<string, unknown>): StatTotals => ({
 
 export async function getAdminStats(from: string, to: string): Promise<AdminStats> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase.rpc("admin_stats_range", { p_from: from, p_to: to });
   if (error) throw new Error(`통계를 불러오지 못했어요: ${error.message}`);
   const raw = data as {

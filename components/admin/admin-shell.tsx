@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { useModal } from "@/components/use-modal";
+import { ADMIN_LOGIN_PATH } from "@/lib/admin-paths";
 import { signOut } from "@/app/login/actions";
 import { ConfirmProvider } from "./confirm";
 import { AICON, ChartColumn, House, ImageIcon, LogOut, Megaphone, RectangleHorizontal, Users } from "./icons";
@@ -31,7 +32,12 @@ const MENU: MenuItem[] = [
   { href: "/admin/stats", label: "통계", icon: ChartColumn, ready: true },
 ];
 
-export function AdminShell({ name, children }: { name: string; children: React.ReactNode }) {
+// name: 헤더 오른쪽 "OOO 관리자님" 자리 (서버에서 따로 받아 채워져요 · app/admin/layout.tsx)
+export function AdminShell({ name, children }: { name: React.ReactNode; children: React.ReactNode }) {
+  const pathname = usePathname();
+  // 관리자 로그인 화면은 헤더 · 메뉴 없이
+  if (pathname === ADMIN_LOGIN_PATH) return <>{children}</>;
+
   return (
     <ConfirmProvider>
       <AdminHeader name={name} />
@@ -49,7 +55,7 @@ export function AdminShell({ name, children }: { name: string; children: React.R
 }
 
 // 헤더 (높이 64 · 스크롤해도 위에 고정)
-function AdminHeader({ name }: { name: string }) {
+function AdminHeader({ name }: { name: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false); // 메뉴 항목을 누르면 이동하면서 닫혀요.
 
   return (
@@ -71,10 +77,7 @@ function AdminHeader({ name }: { name: string }) {
         <span className="rounded-md bg-a-inverse px-2 py-0.5 text-xs leading-[18px] font-bold text-a-fg-inverse">관리자</span>
       </Link>
       <div className="flex items-center gap-3">
-        <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-a-muted text-[13px] font-bold text-a-fg-secondary">
-          {name.slice(0, 1)}
-        </span>
-        <span className="hidden text-sm leading-[22px] font-medium sm:inline">{name} 관리자님</span>
+        {name}
         {/* 알림 (Figma ADMIN 07): 안 읽은 수 배지 + 누르면 알림 패널 */}
         <NotificationBell />
       </div>

@@ -2,6 +2,7 @@
 // 이메일 · 마지막 로그인은 auth.users에만 있어서, 관리자 전용 DB 함수(0014_admin_members.sql)로 읽어요.
 import "server-only";
 import { MEMBER_PAGE_SIZE, type MemberListQuery } from "@/lib/admin-member-query";
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "design-images";
@@ -49,6 +50,7 @@ const toRow = (r: RawMember): AdminMemberRow => ({
 
 export async function getAdminMemberList(query: MemberListQuery): Promise<AdminMemberList> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase.rpc("admin_member_list", {
     p_role: query.tab,
     p_field: query.field,
@@ -74,6 +76,7 @@ export type AdminMemberDetail = Omit<AdminMemberRow, "saves"> & {
 
 export async function getAdminMember(id: string): Promise<AdminMemberDetail | null> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase.rpc("admin_member_detail", { p_id: id });
   if (error) throw new Error(`회원 정보를 불러오지 못했어요: ${error.message}`);
   if (!data) return null;

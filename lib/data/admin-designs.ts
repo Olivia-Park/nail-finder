@@ -3,6 +3,7 @@
 import { PAGE_SIZE, type DesignListQuery } from "@/lib/admin-design-query";
 import type { DesignCredit, SourceType } from "@/lib/design-source";
 import { DESIGN_STATUSES, type DesignStatus } from "@/lib/design-status";
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "design-images";
@@ -66,6 +67,7 @@ const tagJoin = (field: DesignListQuery["field"], q: string) => (field === "tag"
 
 export async function getAdminDesignList(query: DesignListQuery): Promise<AdminDesignList> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const join = tagJoin(query.field, query.q);
   const fromIndex = (query.page - 1) * PAGE_SIZE;
 
@@ -123,6 +125,7 @@ function publicUrl(supabase: Supabase, path: string) {
 
 export async function getAdminDesign(id: string): Promise<AdminDesignDetail | null> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   const { data, error } = await supabase
     .from("designs")
     .select(

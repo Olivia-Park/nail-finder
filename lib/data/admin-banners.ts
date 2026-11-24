@@ -1,4 +1,5 @@
 // 관리자용 배너 데이터. (서버 전용, 캐시하지 않음)
+import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "design-images";
@@ -32,6 +33,7 @@ const COLUMNS = "id, title, image_path, image_width, image_height, link_url, sor
 
 async function load(filterId?: number): Promise<AdminBanner[]> {
   const supabase = await createClient();
+  await requireAdmin(); // 관리자 화면은 데이터보다 틀을 먼저 보여 주므로, 데이터는 여기서 관리자인지 한 번 더 확인해요.
   // 노출 중인 배너 먼저(순서대로), 꺼진 배너는 맨 아래 (Figma ADMIN 08)
   let query = supabase.from("banners").select(COLUMNS).order("is_active", { ascending: false }).order("sort_order").order("id");
   if (filterId !== undefined) query = query.eq("id", filterId);
