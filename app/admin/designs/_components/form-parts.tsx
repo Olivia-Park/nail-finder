@@ -79,7 +79,10 @@ export function PhotoDropzone({
         ) : (
           <>
             <Upload size={24} strokeWidth={1.75} className="text-a-fg-secondary" aria-hidden />
-            <p className="mt-3 text-base leading-6 font-bold">사진을 끌어다 놓거나 클릭해서 선택</p>
+            <p className="mt-3 text-base leading-6 font-bold">
+              <span className="md:hidden">눌러서 사진 선택</span>
+              <span className="hidden md:inline">사진을 끌어다 놓거나 클릭해서 선택</span>
+            </p>
             <p className="mt-1 text-sm leading-5 text-a-fg-tertiary">JPG · PNG · WebP · 업로드하면 WebP로 자동 변환돼요</p>
           </>
         )}
@@ -152,7 +155,7 @@ export function TagPicker({ tags, selected, onToggle }: { tags: Tag[]; selected:
 // ---------------------------------------------------------------------
 export function SourceSegment({ value, onChange }: { value: SourceChoice | null; onChange: (v: SourceChoice) => void }) {
   return (
-    <div role="radiogroup" aria-label="출처" className="inline-flex rounded-lg bg-a-muted p-1">
+    <div role="radiogroup" aria-label="출처" className="flex w-full rounded-lg bg-a-muted p-1 sm:inline-flex sm:w-auto">
       {SOURCE_CHOICES.map((choice) => {
         const on = value === choice;
         return (
@@ -162,7 +165,7 @@ export function SourceSegment({ value, onChange }: { value: SourceChoice | null;
             role="radio"
             aria-checked={on}
             onClick={() => onChange(choice)}
-            className={`h-10 min-w-[120px] rounded-md px-4 text-[15px] leading-[22px] transition-colors ${
+            className={`h-10 flex-1 rounded-md px-2 text-[15px] whitespace-nowrap sm:min-w-[120px] sm:flex-none sm:px-4 leading-[22px] transition-colors ${
               on ? "bg-a-base font-bold text-a-fg shadow-[0_1px_3px_rgba(0,0,0,0.12)]" : "text-a-fg-secondary hover:text-a-fg"
             }`}
           >

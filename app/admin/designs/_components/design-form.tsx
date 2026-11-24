@@ -308,7 +308,7 @@ export function DesignForm({ tags, design }: { tags: Tag[]; design?: AdminDesign
 
         {(sourceType === "contributor" || sourceType === "nailist") && (
           <div className="mt-5">
-            <div className={`grid gap-4 ${sourceType === "contributor" ? "grid-cols-3" : "grid-cols-2"}`}>
+            <div className={`grid gap-4 ${sourceType === "contributor" ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
               <Field label="이름(별명)" required error={errors.name}>
                 <input
                   value={person.name}
@@ -356,7 +356,7 @@ export function DesignForm({ tags, design }: { tags: Tag[]; design?: AdminDesign
       </FormCard>
 
       {/* 하단 버튼: 긴 폼에서도 항상 보이도록 화면 아래에 고정 */}
-      <div className="sticky bottom-0 z-10 -mt-2 flex items-center gap-2 border-t border-a-line bg-a-subtle/95 py-4 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mt-2 flex items-center gap-2 border-t border-a-line bg-a-subtle/95 pt-4 pb-[calc(16px+env(safe-area-inset-bottom))] backdrop-blur">
         {isEdit && (
           <Button variant="danger" onClick={handleDelete} disabled={busy}>
             삭제

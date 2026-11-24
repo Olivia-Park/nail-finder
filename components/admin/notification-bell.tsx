@@ -154,7 +154,7 @@ export function NotificationBell() {
           ref={panelRef}
           role="dialog"
           aria-label="알림"
-          className="absolute top-12 right-0 z-50 flex max-h-[520px] w-[400px] flex-col overflow-hidden rounded-xl border border-a-line bg-a-base shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
+          className="fixed inset-x-3 top-[68px] z-50 flex max-h-[min(520px,calc(100dvh-88px))] flex-col overflow-hidden rounded-xl border border-a-line bg-a-base shadow-[0_12px_32px_rgba(0,0,0,0.12)] md:absolute md:inset-x-auto md:top-12 md:right-0 md:w-[400px]"
         >
           <div className="flex items-center justify-between px-5 pt-4 pb-2">
             <h2 className="text-lg leading-7 font-bold">알림</h2>

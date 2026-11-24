@@ -102,7 +102,7 @@ function Tabs({ query, counts }: { query: MemberListQuery; counts: AdminMemberLi
     { tab: "admin", label: MEMBER_TABS.admin, count: counts.admin },
   ];
   return (
-    <nav aria-label="구분" className="mb-6 flex gap-7 border-b border-a-line">
+    <nav aria-label="구분" className="mb-6 flex gap-5 overflow-x-auto border-b border-a-line whitespace-nowrap md:gap-7">
       {tabs.map((t) => {
         const active = query.tab === t.tab;
         return (

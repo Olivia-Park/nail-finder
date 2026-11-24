@@ -72,7 +72,56 @@ export function DesignTable({ rows, emptyText }: { rows: AdminDesignRow[]; empty
   if (optimisticRows.length === 0) return <EmptyState>{emptyText}</EmptyState>;
 
   return (
-    <Table>
+    <>
+      {/* 폰(768px 미만): 표 대신 카드 목록 — 썸네일 · 제목 · 날짜 · 공개 스위치 · 수정/삭제 */}
+      <ul className="flex flex-col gap-3 md:hidden">
+        {optimisticRows.map((row) => {
+          const href = `/admin/designs/${row.id}`;
+          return (
+            <li key={row.id} className="rounded-xl border border-a-line bg-a-base p-4">
+              <div className="flex gap-3">
+                <Link href={href} className="size-20 shrink-0 overflow-hidden rounded-lg bg-a-muted">
+                  {row.thumbnailUrl && (
+                    <Image src={row.thumbnailUrl} alt="" width={80} height={80} sizes="80px" className="size-full object-cover" />
+                  )}
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  {(row.status === "pending" || row.status === "rejected") && (
+                    <Badge tone={STATUS_TONE[row.status]} className="mb-1 w-fit">
+                      {STATUS_LABELS[row.status]}
+                    </Badge>
+                  )}
+                  <Link href={href} className="line-clamp-2 text-base leading-6 font-bold">
+                    {row.title}
+                  </Link>
+                  <p className="mt-1 text-[13px] leading-5 text-a-fg-tertiary tabular-nums">
+                    등록 {formatYmd(row.createdAt)} · 수정 {formatYmd(row.updatedAt)}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-2 border-t border-a-line pt-3">
+                <span className="text-sm text-a-fg-secondary">공개</span>
+                <Switch
+                  checked={row.status === "approved"}
+                  disabled={busyIds.has(row.id)}
+                  onChange={(on) => toggle(row, on)}
+                  label={`${row.title} 공개`}
+                />
+                <div className="ml-auto flex gap-1.5">
+                  <Link href={href} className={buttonClass("secondary", "s")}>
+                    수정
+                  </Link>
+                  <Button variant="danger" size="s" onClick={() => remove(row)}>
+                    삭제
+                  </Button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+    <Table className="hidden md:block">
       <thead>
         <tr>
           <Th className="w-[104px]">디자인</Th>
@@ -136,5 +185,6 @@ export function DesignTable({ rows, emptyText }: { rows: AdminDesignRow[]; empty
         })}
       </tbody>
     </Table>
+    </>
   );
 }

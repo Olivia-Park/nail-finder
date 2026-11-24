@@ -61,7 +61,7 @@ function StatusTabs({ query, counts }: { query: DesignListQuery; counts: Record<
     ...DESIGN_STATUSES.map((s) => ({ status: s, label: STATUS_LABELS[s], count: counts[s] })),
   ];
   return (
-    <nav aria-label="상태" className="mb-6 flex gap-7 border-b border-a-line">
+    <nav aria-label="상태" className="mb-6 flex gap-5 overflow-x-auto border-b border-a-line whitespace-nowrap md:gap-7">
       {tabs.map((tab) => {
         const active = query.status === tab.status;
         return (

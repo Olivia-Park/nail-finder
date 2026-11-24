@@ -76,14 +76,14 @@ export function Badge({ tone = "neutral", className = "", children }: { tone?: B
 // 카드: 흰 배경 · 테두리 1 · 모서리 12 · 안쪽 여백 32
 // ---------------------------------------------------------------------
 export function Card({ className = "", children }: { className?: string; children: React.ReactNode }) {
-  return <div className={`rounded-xl border border-a-line bg-a-base p-8 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-a-line bg-a-base p-5 md:p-8 ${className}`}>{children}</div>;
 }
 
 // 페이지 제목(32px Bold) + 오른쪽 버튼 자리
 export function PageHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex min-h-11 items-center justify-between gap-4">
-      <h1 className="text-[32px] leading-[42px] font-bold tracking-[-0.01em]">{title}</h1>
+    <div className="mb-6 flex min-h-11 items-center justify-between gap-4 md:mb-8">
+      <h1 className="text-[26px] leading-[36px] font-bold tracking-[-0.01em] md:text-[32px] md:leading-[42px]">{title}</h1>
       {action}
     </div>
   );

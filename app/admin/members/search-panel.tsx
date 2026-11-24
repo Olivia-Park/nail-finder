@@ -37,15 +37,16 @@ export function MemberSearchPanel({ query }: { query: MemberListQuery }) {
     router.push(memberListHref({ tab: query.tab }));
   }
 
-  const labelCell = "flex w-[120px] shrink-0 items-center bg-a-subtle px-5 text-[15px] leading-[22px] font-bold";
+  // 폰: 라벨이 위, 입력이 아래로 쌓여요 / PC(768~): 왼쪽 라벨 칸 120
+  const labelCell = "flex shrink-0 items-center bg-a-subtle px-4 py-2 text-[15px] leading-[22px] font-bold md:w-[120px] md:px-5 md:py-0";
 
   return (
     <form role="search" onSubmit={search} className="overflow-hidden rounded-xl border border-a-line bg-a-base">
       {/* 1줄: 검색 */}
-      <div className="flex border-b border-a-line">
+      <div className="flex flex-col border-b border-a-line md:flex-row">
         <div className={labelCell}>검색</div>
-        <div className="flex flex-1 items-center gap-2 px-5 py-3">
-          <Select value={field} onChange={(e) => setField(e.target.value as MemberSearchField)} aria-label="검색 대상" className="w-36 shrink-0">
+        <div className="flex flex-1 items-center gap-2 px-4 py-3 md:px-5">
+          <Select value={field} onChange={(e) => setField(e.target.value as MemberSearchField)} aria-label="검색 대상" className="w-28 shrink-0 md:w-36">
             {Object.entries(MEMBER_SEARCH_FIELDS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -65,9 +66,9 @@ export function MemberSearchPanel({ query }: { query: MemberListQuery }) {
       </div>
 
       {/* 2줄: 가입일 기간 + 버튼 */}
-      <div className="flex">
+      <div className="flex flex-col md:flex-row">
         <div className={labelCell}>가입일</div>
-        <div className="flex flex-1 flex-wrap items-center gap-3 px-5 py-3">
+        <div className="flex flex-1 flex-wrap items-center gap-3 px-4 py-3 md:px-5">
           <label className="flex h-11 cursor-pointer items-center gap-2 pr-2 text-base">
             <input
               type="radio"
@@ -90,7 +91,7 @@ export function MemberSearchPanel({ query }: { query: MemberListQuery }) {
             onChange={(e) => setFrom(e.target.value)}
             aria-label="시작일"
             aria-invalid={invalidRange || undefined}
-            className={`${inputClass} w-44!`}
+            className={`${inputClass} min-w-0 flex-1 md:w-44! md:flex-none`}
           />
           <ArrowRight size={18} strokeWidth={1.75} className="text-a-fg-tertiary" aria-hidden />
           <input
@@ -100,12 +101,12 @@ export function MemberSearchPanel({ query }: { query: MemberListQuery }) {
             onChange={(e) => setTo(e.target.value)}
             aria-label="종료일"
             aria-invalid={invalidRange || undefined}
-            className={`${inputClass} w-44!`}
+            className={`${inputClass} min-w-0 flex-1 md:w-44! md:flex-none`}
           />
           {invalidRange && <span className="text-sm text-a-danger">시작일이 종료일보다 늦어요.</span>}
 
           {/* 오른쪽 끝: 세로 구분선 + [초기화] [검색] — 검색어 · 기간 모두에 적용 */}
-          <div className="ml-auto flex items-center gap-2 border-l border-a-line pl-4">
+          <div className="flex w-full items-center justify-end gap-2 md:ml-auto md:w-auto md:border-l md:border-a-line md:pl-4">
             <Button onClick={reset}>초기화</Button>
             <Button type="submit" variant="primary" disabled={invalidRange}>
               <Search size={18} strokeWidth={2} aria-hidden />
