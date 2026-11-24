@@ -7,8 +7,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "@/app/login/actions";
 import { ConfirmProvider } from "./confirm";
-import { AICON, Bell, ChartColumn, House, ImageIcon, LogOut, Megaphone, RectangleHorizontal, Users } from "./icons";
-import { AdminToaster, notify } from "./toast";
+import { AICON, ChartColumn, House, ImageIcon, LogOut, Megaphone, RectangleHorizontal, Users } from "./icons";
+import { NotificationBell } from "./notification-bell";
+import { AdminToaster } from "./toast";
 
 type MenuItem = { href: string; label: string; icon: React.ComponentType<typeof AICON>; ready: boolean; exact?: boolean };
 
@@ -16,10 +17,10 @@ type MenuItem = { href: string; label: string; icon: React.ComponentType<typeof 
 const MENU: MenuItem[] = [
   { href: "/admin", label: "홈", icon: House, ready: true, exact: true },
   { href: "/admin/designs", label: "디자인", icon: ImageIcon, ready: true },
-  { href: "/admin/members", label: "회원", icon: Users, ready: false },
+  { href: "/admin/members", label: "회원", icon: Users, ready: true },
   { href: "/admin/banners", label: "배너", icon: RectangleHorizontal, ready: true },
   { href: "/admin/notices", label: "공지사항", icon: Megaphone, ready: true },
-  { href: "/admin/stats", label: "통계", icon: ChartColumn, ready: false },
+  { href: "/admin/stats", label: "통계", icon: ChartColumn, ready: true },
 ];
 
 export function AdminShell({ name, children }: { name: string; children: React.ReactNode }) {
@@ -53,15 +54,8 @@ function AdminHeader({ name }: { name: string }) {
           {name.slice(0, 1)}
         </span>
         <span className="text-sm leading-[22px] font-medium">{name} 관리자님</span>
-        {/* 알림: 자리만 만들어 두고, 누르면 "준비 중" 안내 (ADMIN 07은 회원 · 찜 기능 이후에 만들어요) */}
-        <button
-          type="button"
-          aria-label="알림"
-          onClick={() => notify.info("알림 기능은 준비 중이에요")}
-          className="ml-1 flex size-10 items-center justify-center rounded-full text-a-fg transition-colors hover:bg-a-muted focus-visible:outline-2 focus-visible:outline-a-inverse"
-        >
-          <Bell {...AICON} size={22} />
-        </button>
+        {/* 알림 (Figma ADMIN 07): 안 읽은 수 배지 + 누르면 알림 패널 */}
+        <NotificationBell />
       </div>
     </header>
   );
