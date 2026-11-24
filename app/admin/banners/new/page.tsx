@@ -1,17 +1,15 @@
-// 배너 등록 (/admin/banners/new)
-import Link from "next/link";
+// 배너 등록 (/admin/banners/new · Figma ADMIN 06)
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/admin/ui";
 import { BannerForm } from "../banner-form";
+
+export const metadata: Metadata = { title: "배너 등록" };
 
 export default function NewBannerPage() {
   return (
-    <section>
-      <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">배너 등록</h1>
-        <Link href="/admin/banners" className="text-sm text-zinc-500 hover:underline">
-          목록으로
-        </Link>
-      </div>
+    <>
+      <PageHeader title="배너 등록" />
       <BannerForm />
-    </section>
+    </>
   );
 }

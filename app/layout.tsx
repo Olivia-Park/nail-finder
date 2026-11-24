@@ -1,4 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { LoginSheet } from "@/components/session/login-sheet";
+import { SessionBootstrap } from "@/components/session/session-bootstrap";
+import { SEARCH_INDEXING } from "@/lib/indexing";
+import { SiteToaster } from "@/components/site-toast";
 import { VisitTracker } from "@/components/visit-tracker";
 import { SITE } from "@/lib/site";
 import { notoSansKr } from "./fonts";
@@ -23,6 +28,8 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     type: "website",
   },
+  // 출시 전에는 검색 결과에 나오지 않게 해요. (lib/indexing.ts)
+  ...(SEARCH_INDEXING ? {} : { robots: { index: false, follow: false } }),
 };
 
 // 휴대폰 상단 상태 표시줄 색 등 화면 관련 설정 (항상 검정 테마)
@@ -40,6 +47,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-canvas text-fg">
         {children}
         <VisitTracker />
+        {/* 로그인 상태 · 찜 목록: 본문을 기다리게 하지 않도록 따로 받아서 채워요. (components/session) */}
+        <Suspense>
+          <SessionBootstrap />
+        </Suspense>
+        <LoginSheet />
+        <SiteToaster />
       </body>
     </html>
   );

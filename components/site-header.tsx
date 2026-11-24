@@ -1,5 +1,6 @@
 "use client";
-// 사용자 화면 상단 헤더 (Figma: Header/Mobile 56px · Header/PC 72px)
+// 사용자 화면 상단 헤더 (Figma: Header/Mobile 64px · Header/PC 80px)
+// 2026-11-19: 상단 바가 잘 보이도록 키웠어요. (예전 56 · 72px / 로고 24 · 28px / 아이콘 24px)
 // - 왼쪽 로고: 누르면 홈으로 이동 + 맨 위로
 // - 오른쪽 돋보기: 검색 화면(/search)
 // - 오른쪽 3줄 메뉴: 오른쪽에서 열리는 전체 메뉴(드로어)
@@ -13,7 +14,7 @@ import { MenuDrawer } from "@/components/menu-drawer";
 import { SITE } from "@/lib/site";
 
 export const iconButtonClass =
-  "flex size-11 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  "flex size-12 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -31,22 +32,22 @@ export function SiteHeader() {
       <header
         className={`sticky top-0 z-40 border-b bg-canvas transition-colors ${scrolled ? "border-line-subtle" : "border-transparent"}`}
       >
-        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between pr-1 pl-4 md:pl-6 lg:h-[72px] lg:pr-6 lg:pl-8 xl:pr-0 xl:pl-0">
+        <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between pr-1 pl-4 md:pl-6 lg:h-20 lg:pr-6 lg:pl-8 xl:pr-0 xl:pl-0">
           <Link
             href="/"
             aria-label={`${SITE.name} 홈`}
             onClick={() => window.scrollTo({ top: 0 })}
             className="flex items-center"
           >
-            {/* Logo 폴더의 "Naily Profile 640×640"에서 글자만 잘라낸 이미지 · 높이 모바일 24px / PC 28px */}
-            <Image src="/brand/naily-wordmark-white.png" alt={SITE.name} width={232} height={96} preload className="h-6 w-auto lg:h-7" />
+            {/* Logo 폴더의 "Naily Profile 640×640"에서 글자만 잘라낸 이미지 · 높이 모바일 28px / PC 32px */}
+            <Image src="/brand/naily-wordmark-white.png" alt={SITE.name} width={232} height={96} preload className="h-7 w-auto lg:h-8" />
           </Link>
           <div className="flex items-center lg:gap-2">
             <Link href="/search" aria-label="검색" className={iconButtonClass}>
-              <Search size={24} {...ICON} />
+              <Search size={26} {...ICON} />
             </Link>
             <button type="button" aria-label="전체 메뉴 열기" aria-haspopup="dialog" onClick={() => setMenuOpen(true)} className={iconButtonClass}>
-              <Menu size={24} {...ICON} />
+              <Menu size={26} {...ICON} />
             </button>
           </div>
         </div>
@@ -62,9 +63,9 @@ export function SiteHeader() {
 export function SubHeader({ title, narrow = false }: { title: string; narrow?: boolean }) {
   return (
     <header className="sticky top-0 z-40 bg-canvas">
-      <div className={`mx-auto flex h-14 w-full items-center gap-1 pr-4 pl-1 lg:h-[72px] ${narrow ? "max-w-[720px] lg:-translate-x-3" : "max-w-[1200px]"}`}>
+      <div className={`mx-auto flex h-16 w-full items-center gap-1 pr-4 pl-1 lg:h-20 ${narrow ? "max-w-[720px] lg:-translate-x-3" : "max-w-[1200px]"}`}>
         <BackButton />
-        <h1 className="text-[17px] leading-6 font-bold tracking-[-0.005em]">{title}</h1>
+        <h1 className="text-lg leading-[26px] font-bold tracking-[-0.005em] lg:text-xl lg:leading-7">{title}</h1>
       </div>
     </header>
   );
@@ -90,7 +91,7 @@ function BackButton() {
 function BackArrow() {
   // 아이콘 모듈을 따로 불러오지 않고 같은 모양을 바로 그려요. (Lucide arrow-left와 동일)
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="m12 19-7-7 7-7" />
       <path d="M19 12H5" />
     </svg>

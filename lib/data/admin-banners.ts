@@ -6,49 +6,52 @@ const BUCKET = "design-images";
 export type AdminBanner = {
   id: number;
   title: string;
-  pcImagePath: string;
-  mobileImagePath: string;
-  pcImageUrl: string;
-  mobileImageUrl: string;
+  imagePath: string;
+  imageUrl: string;
+  width: number;
+  height: number;
   linkUrl: string | null;
   sortOrder: number;
   isActive: boolean;
+  createdAt: string;
 };
 
 type Row = {
   id: number;
   title: string;
-  pc_image_path: string;
-  mobile_image_path: string;
+  image_path: string;
+  image_width: number;
+  image_height: number;
   link_url: string | null;
   sort_order: number;
   is_active: boolean;
+  created_at: string;
 };
 
-const COLUMNS = "id, title, pc_image_path, mobile_image_path, link_url, sort_order, is_active";
+const COLUMNS = "id, title, image_path, image_width, image_height, link_url, sort_order, is_active, created_at";
 
 async function load(filterId?: number): Promise<AdminBanner[]> {
   const supabase = await createClient();
-  let query = supabase.from("banners").select(COLUMNS).order("sort_order").order("id");
+  // 노출 중인 배너 먼저(순서대로), 꺼진 배너는 맨 아래 (Figma ADMIN 08)
+  let query = supabase.from("banners").select(COLUMNS).order("is_active", { ascending: false }).order("sort_order").order("id");
   if (filterId !== undefined) query = query.eq("id", filterId);
   const { data, error } = await query;
   if (error) throw new Error(`배너를 불러오지 못했어요: ${error.message}`);
 
-  const url = (path: string) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   return (data as Row[]).map((row) => ({
     id: row.id,
     title: row.title,
-    pcImagePath: row.pc_image_path,
-    mobileImagePath: row.mobile_image_path,
-    pcImageUrl: url(row.pc_image_path),
-    mobileImageUrl: url(row.mobile_image_path),
+    imagePath: row.image_path,
+    imageUrl: supabase.storage.from(BUCKET).getPublicUrl(row.image_path).data.publicUrl,
+    width: row.image_width,
+    height: row.image_height,
     linkUrl: row.link_url,
     sortOrder: row.sort_order,
     isActive: row.is_active,
+    createdAt: row.created_at,
   }));
 }
 
-// 노출 순서대로 (작은 숫자 먼저)
 export async function getAdminBanners(): Promise<AdminBanner[]> {
   return load();
 }

@@ -62,7 +62,7 @@ async function Explorer({ searchParams }: { searchParams: PageProps<"/">["search
   return (
     <>
       {/* 툴바: 스크롤해도 헤더 바로 아래에 붙어 있어요 (sticky) */}
-      <div className="sticky top-14 z-30 bg-canvas lg:top-[72px]">
+      <div className="sticky top-16 z-30 bg-canvas lg:top-20">
         <div className={`${CONTAINER} pt-6 pb-3 lg:pt-10 lg:pb-5`}>
           <HomeToolbar
             tags={tags}

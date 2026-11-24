@@ -13,6 +13,7 @@ export {
   Menu,
   RotateCcw,
   Search,
+  User,
   X,
 } from "lucide-react";
 

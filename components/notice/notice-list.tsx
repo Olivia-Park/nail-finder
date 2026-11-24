@@ -3,9 +3,9 @@
 // - 행 전체를 누르면 바로 아래로 본문이 펼쳐지고, 다시 누르면 접혀요.
 // - 한 번에 하나만 열려요. (다른 공지를 열면 기존 공지는 닫힘)
 // - 열면 주소가 /notice?open=12 로 바뀌어서, 그 주소를 공유하면 해당 공지가 열린 채로 보여요.
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ICON } from "@/components/icons";
-import { NoticeBody } from "@/components/notice/notice-body";
 import type { Notice } from "@/lib/data/notices";
 import { formatNoticeDate } from "@/lib/notice-format";
 
@@ -33,7 +33,7 @@ export function NoticeList({ notices, initialOpenId }: { notices: Notice[]; init
     if (next !== null) {
       requestAnimationFrame(() => {
         const el = itemRefs.current.get(next);
-        if (el && el.getBoundingClientRect().top < 56) el.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (el && el.getBoundingClientRect().top < 64) el.scrollIntoView({ block: "start", behavior: "smooth" });
       });
     }
   }
@@ -56,7 +56,7 @@ export function NoticeList({ notices, initialOpenId }: { notices: Notice[]; init
               else itemRefs.current.delete(notice.id);
             }}
             // 고정 헤더(56 · PC 72) 아래로 스크롤되게 여백을 둬요.
-            className="scroll-mt-14 border-b border-line lg:scroll-mt-[72px]"
+            className="scroll-mt-16 border-b border-line lg:scroll-mt-20"
           >
             <button
               type="button"
@@ -97,7 +97,24 @@ export function NoticeList({ notices, initialOpenId }: { notices: Notice[]; init
             >
               <div className="overflow-hidden">
                 <div className="bg-surface px-4 pt-6 pb-8 lg:rounded-xl lg:px-6 lg:mb-4">
-                  {notice.body.trim() ? <NoticeBody body={notice.body} /> : <p className="text-sm text-fg-tertiary">내용이 없어요.</p>}
+                  {/* 본문: 서버에서 허용한 태그만 남기고 정리(sanitize)한 HTML이라 그대로 넣어도 안전해요. (lib/notice-html.ts) */}
+                  <div className="rich-text rich-text-user" dangerouslySetInnerHTML={{ __html: notice.contentHtml }} />
+                  {/* 첨부 이미지: 본문 아래에 첨부한 순서대로 */}
+                  {notice.images.length > 0 && (
+                    <div className="mt-6 flex flex-col gap-3">
+                      {notice.images.map((img, i) => (
+                        <Image
+                          key={img.url}
+                          src={img.url}
+                          alt={`${notice.title} 첨부 이미지 ${i + 1}`}
+                          width={img.width}
+                          height={img.height}
+                          sizes="(min-width: 768px) 672px, 100vw"
+                          className="h-auto w-full rounded-xl bg-elevated"
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

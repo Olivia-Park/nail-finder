@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { SaveButton } from "@/components/save-button";
 import { SiteHeader } from "@/components/site-header";
 import { getDesign } from "@/lib/data/designs";
 import { getTags } from "@/lib/data/tags";
@@ -103,6 +104,7 @@ async function DesignDetail({ params }: { params: PageProps<"/designs/[id]">["pa
           네일샵에서 보여주기
         </Link>
         <div className="mt-2 flex gap-2">
+          <SaveButton designId={design.id} variant="detail" />
           <ShareButton title={design.title} />
           <Link href="/" className="flex-1 rounded-xl border border-zinc-300 px-4 py-3 text-center text-sm font-medium dark:border-zinc-700">
             다른 디자인 보기

@@ -9,6 +9,7 @@
 // (화면에 숨겨진 배치의 사진은 브라우저가 내려받지 않아서 데이터 낭비가 없어요)
 import Image from "next/image";
 import Link from "next/link";
+import { SaveButton } from "@/components/save-button";
 import type { DesignCard } from "@/lib/data/designs";
 
 const LAYOUTS = [
@@ -25,7 +26,9 @@ function displayRatio(design: DesignCard) {
   return Math.min(design.image.height / design.image.width, MAX_HEIGHT_RATIO);
 }
 
-export function MasonryGrid({ designs }: { designs: DesignCard[] }) {
+// dimUnsaved: 찜한 디자인 화면(/saved)에서 하트를 끈 카드를 바로 빼지 않고 흐리게 남겨 둬요.
+//             실수로 눌렀을 때 다시 켤 수 있게. (화면을 다시 열면 빠져요)
+export function MasonryGrid({ designs, dimUnsaved = false }: { designs: DesignCard[]; dimUnsaved?: boolean }) {
   return (
     <>
       {LAYOUTS.map((layout) => (
@@ -33,8 +36,13 @@ export function MasonryGrid({ designs }: { designs: DesignCard[] }) {
           {toColumns(designs, layout.columns).map((column, c) => (
             <ul key={c} className={`flex min-w-0 flex-1 flex-col ${layout.gap}`}>
               {column.map((design) => (
-                <li key={design.id}>
+                <li
+                  key={design.id}
+                  // 카드(링크)와 하트(버튼)는 겹쳐 놓기만 하고 서로 안에 넣지 않아요. (링크 안에 버튼을 넣으면 안 돼요)
+                  className={`relative ${dimUnsaved ? "transition-opacity duration-200 has-data-[saved=false]:opacity-40" : ""}`}
+                >
                   <NailCard design={design} sizes={layout.sizes} />
+                  <SaveButton designId={design.id} />
                 </li>
               ))}
             </ul>

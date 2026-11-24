@@ -1,251 +1,281 @@
 "use client";
-// 공지사항 작성 · 수정 폼
-// - 본문은 간단한 서식 글자로 써요. 버튼을 누르면 서식이 자동으로 들어가요. (lib/notice-format.ts)
-// - [이미지 넣기]: 사진을 WebP로 줄여서 Storage(notices/ 폴더)에 올리고, 커서 자리에 이미지 줄을 넣어요.
-// - [미리보기]: 사용자 화면과 같은 컴포넌트로 그려서 실제 모습 그대로 확인할 수 있어요.
-import Link from "next/link";
+// 공지 작성 · 수정 폼 (Figma ADMIN 05 · 05-1 · 05-2)
+// ① 제목 ② 본문(보이는 그대로 편집하는 에디터) ③ 이미지 첨부(최대 3장 · 장당 2MB · JPG/PNG)
+// ④ [예약 등록] → 날짜 · 시간 팝오버 → "2026.11.20(금) 오전 07:00에 게시돼요 ✕" 태그
+// ⑤ [취소] [등록] → "정말 등록하시겠습니까?" 확인 → 저장 → 성공(초록) / 실패(빨강) 토스트
+//
+// 저장 순서: 새로 첨부한 이미지를 WebP로 줄여 Storage(notices/ 폴더)에 업로드 → 서버 액션 저장
+//           → 실패하면 방금 올린 파일을 지워서 "주인 없는 파일"이 남지 않게 해요.
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { NoticeBody } from "@/components/notice/notice-body";
+import { useEffect, useRef, useState } from "react";
+import { Clock, Plus, X } from "lucide-react";
+import { useConfirm } from "@/components/admin/confirm";
+import { RichTextEditor } from "@/components/admin/rich-text-editor";
+import { notify } from "@/components/admin/toast";
+import { Button, Field, inputClass } from "@/components/admin/ui";
+import type { AdminNotice } from "@/lib/data/admin-notices";
+import { NOTICE_IMAGE_MAX, NOTICE_IMAGE_MAX_MB, NOTICE_TEXT_MAX, formatScheduleLabel, type NoticeImageRef } from "@/lib/notice-format";
 import { createClient } from "@/lib/supabase/client";
-import { Choice, Field, Section, inputClass } from "../designs/_components/legacy-form-parts";
 import { makeStoragePath, processImage } from "../designs/new/image";
-import { createNotice, updateNotice, type NoticeInput } from "./actions";
+import { createNotice, updateNotice } from "./actions";
+import { SchedulePicker } from "./schedule-picker";
 
 const BUCKET = "design-images";
+const ACCEPT = ["image/jpeg", "image/png"];
 
-export type NoticeFormValues = {
-  title: string;
-  body: string;
-  isPinned: boolean;
-  isPublished: boolean;
-  publishedAt: string; // ISO
-};
+type Attachment =
+  | ({ key: string; kind: "saved"; url: string } & NoticeImageRef) // 이미 저장된 이미지
+  | { key: string; kind: "new"; file: File; previewUrl: string }; // 이번에 새로 고른 이미지
 
-export function NoticeForm({ id, initial }: { id?: number; initial?: NoticeFormValues }) {
+export function NoticeForm({ notice }: { notice?: AdminNotice }) {
+  const isEdit = Boolean(notice);
   const router = useRouter();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const confirm = useConfirm();
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [title, setTitle] = useState(initial?.title ?? "");
-  const [body, setBody] = useState(initial?.body ?? "");
-  const [isPinned, setIsPinned] = useState(initial?.isPinned ?? false);
-  const [isPublished, setIsPublished] = useState(initial?.isPublished ?? true);
-  // 입력칸(datetime-local)은 "2026-11-18T09:00" 같은 한국 시간 글자로 다뤄요.
-  // 새 공지는 비워 두면 "등록하는 순간"이 게시일이 돼요.
-  const [publishedAt, setPublishedAt] = useState(initial ? toKstInput(initial.publishedAt) : "");
-  const [tab, setTab] = useState<"write" | "preview">("write");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [title, setTitle] = useState(notice?.title ?? "");
+  const [html, setHtml] = useState(notice?.contentHtml ?? "");
+  const [textLength, setTextLength] = useState(notice ? 1 : 0); // 수정이면 본문이 있다고 보고 시작
+  const [attachments, setAttachments] = useState<Attachment[]>(
+    () => notice?.images.map((img) => ({ key: img.path, kind: "saved" as const, ...img })) ?? [],
+  );
+  // 예약: 새 공지이거나 아직 게시 전(예약 중)인 공지만 바꿀 수 있어요.
+  const initialSchedule = notice?.isScheduled ? notice.publishedAt : null;
+  const canSchedule = !isEdit || Boolean(notice?.isScheduled);
+  const [scheduledAt, setScheduledAt] = useState<string | null>(initialSchedule);
+  const [errors, setErrors] = useState<{ title?: string; body?: string }>({});
+  const [dirty, setDirty] = useState(false);
 
-  // 커서(선택 영역)에 글자를 넣거나 감싸는 도우미
-  function edit(transform: (selected: string) => { text: string; cursor?: number }) {
-    const el = textareaRef.current;
-    if (!el) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const { text, cursor } = transform(body.slice(start, end));
-    const next = body.slice(0, start) + text + body.slice(end);
-    setBody(next);
-    // 글자가 바뀐 뒤 커서 위치를 옮겨요. (다음 화면 그리기 이후에 실행)
-    requestAnimationFrame(() => {
-      el.focus();
-      const pos = start + (cursor ?? text.length);
-      el.setSelectionRange(pos, pos);
-    });
-  }
+  // 페이지를 떠날 때 미리보기 주소(blob:)를 해제해요.
+  const attachmentsRef = useRef(attachments);
+  useEffect(() => {
+    attachmentsRef.current = attachments;
+  }, [attachments]);
+  useEffect(
+    () => () => {
+      attachmentsRef.current.forEach((a) => a.kind === "new" && URL.revokeObjectURL(a.previewUrl));
+    },
+    [],
+  );
 
-  // 지금 줄이 비어 있지 않으면 앞뒤로 줄바꿈을 넣어서 "한 줄 전체"로 들어가게 해요.
-  function insertBlock(line: string) {
-    const el = textareaRef.current;
-    const start = el?.selectionStart ?? body.length;
-    const before = body.slice(0, start);
-    const prefix = before === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
-    edit(() => ({ text: `${prefix}${line}\n\n` }));
-  }
-
-  function addHeading() {
-    edit((sel) => {
-      const text = sel || "소제목";
-      return { text: `\n## ${text}\n`, cursor: sel ? undefined : 4 + text.length };
-    });
-  }
-
-  function addBold() {
-    edit((sel) => {
-      const text = sel || "굵게 쓸 글자";
-      return { text: `**${text}**`, cursor: sel ? undefined : 2 + text.length };
-    });
-  }
-
-  function addLink() {
-    const url = window.prompt("연결할 주소를 입력하세요.\n사이트 안: /support · 바깥: https://...");
-    if (!url) return;
-    if (!/^(\/|https:\/\/)/.test(url.trim())) {
-      setError("링크 주소는 / 또는 https:// 로 시작해야 해요.");
-      return;
+  function addFiles(files: FileList) {
+    const list = Array.from(files);
+    const room = NOTICE_IMAGE_MAX - attachments.length;
+    if (list.length > room) notify.warning(`이미지는 최대 ${NOTICE_IMAGE_MAX}장까지 첨부할 수 있어요`);
+    const accepted: Attachment[] = [];
+    for (const file of list.slice(0, Math.max(0, room))) {
+      if (!ACCEPT.includes(file.type)) {
+        notify.warning("JPG · PNG 이미지만 올릴 수 있어요");
+        continue;
+      }
+      if (file.size > NOTICE_IMAGE_MAX_MB * 1024 * 1024) {
+        notify.warning(`${NOTICE_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있어요`);
+        continue;
+      }
+      accepted.push({ key: crypto.randomUUID(), kind: "new", file, previewUrl: URL.createObjectURL(file) });
     }
-    edit((sel) => ({ text: `[${sel || "링크 글자"}](${url.trim()})` }));
+    if (accepted.length > 0) {
+      setAttachments((prev) => [...prev, ...accepted]);
+      setDirty(true);
+    }
   }
 
-  async function addImage(file: File) {
-    setError(null);
-    if (!file.type.startsWith("image/")) return;
-    setBusy("이미지 올리는 중…");
-    try {
-      const processed = await processImage(file);
+  function removeAttachment(key: string) {
+    setAttachments((prev) => {
+      const target = prev.find((a) => a.key === key);
+      if (target?.kind === "new") URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((a) => a.key !== key);
+    });
+    setDirty(true);
+  }
+
+  // 새 이미지 업로드 → 저장할 이미지 목록(첨부 순서 유지) 만들기
+  async function uploadAll(uploaded: string[]): Promise<NoticeImageRef[]> {
+    const supabase = createClient();
+    const result: NoticeImageRef[] = [];
+    for (const a of attachments) {
+      if (a.kind === "saved") {
+        result.push({ path: a.path, width: a.width, height: a.height });
+        continue;
+      }
+      const processed = await processImage(a.file); // 긴 변 1600px · WebP
       const path = makeStoragePath(processed.extension, "notices");
-      const supabase = createClient();
-      const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, processed.blob, {
-        contentType: processed.blob.type,
-        cacheControl: "31536000", // 1년: 파일 이름이 매번 달라서 오래 캐시해도 안전해요.
-      });
-      if (uploadError) throw new Error(uploadError.message);
-      const url = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      insertBlock(`![](${url})`);
-    } catch (e) {
-      setError(`이미지를 올리지 못했어요: ${e instanceof Error ? e.message : String(e)}`);
-    } finally {
-      setBusy(null);
-      if (fileRef.current) fileRef.current.value = ""; // 같은 파일을 다시 고를 수 있게
+      const { error } = await supabase.storage.from(BUCKET).upload(path, processed.blob, { contentType: processed.blob.type, cacheControl: "31536000" });
+      if (error) throw new Error(`이미지 업로드 실패: ${error.message}`);
+      uploaded.push(path);
+      result.push({ path, width: processed.width, height: processed.height });
+    }
+    return result;
+  }
+
+  async function save() {
+    const uploaded: string[] = [];
+    try {
+      const images = await uploadAll(uploaded);
+      // 수정할 때 예약을 건드리지 않았으면 게시일은 그대로 둬요(undefined).
+      const schedule = isEdit && scheduledAt === initialSchedule ? undefined : scheduledAt;
+      const input = { title, contentHtml: html, images, scheduledAt: schedule };
+      const result = notice ? await updateNotice(notice.id, input) : await createNotice(input);
+      if (!result.ok) throw new Error(result.error);
+
+      if (scheduledAt && schedule !== undefined) notify.success(`${formatScheduleLabel(scheduledAt)}에 게시될 예정이에요`);
+      else notify.success(isEdit ? "공지사항이 저장되었어요" : "공지사항이 등록되었어요");
+      router.push("/admin/notices");
+    } catch (err) {
+      if (uploaded.length > 0) await createClient().storage.from(BUCKET).remove(uploaded);
+      notify.error(err instanceof Error && err.message ? err.message : "등록에 실패했어요. 다시 시도해 주세요");
     }
   }
 
-  async function submit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    if (!title.trim()) {
-      setError("제목을 입력해 주세요.");
-      return;
-    }
-    const input: NoticeInput = { title, body, isPinned, isPublished, publishedAt: fromKstInput(publishedAt) };
-    setBusy("저장 중…");
-    const result = id ? await updateNotice(id, input) : await createNotice(input);
-    setBusy(null);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    const found: typeof errors = {};
+    if (!title.trim()) found.title = "제목을 입력해 주세요.";
+    if (textLength === 0) found.body = "본문을 입력해 주세요.";
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+
+    await confirm({
+      title: isEdit ? "정말 저장하시겠습니까?" : "정말 등록하시겠습니까?",
+      description: scheduledAt ? `${formatScheduleLabel(scheduledAt)}에 게시돼요.` : isEdit ? "저장하면 사이트에 바로 반영돼요." : "등록하면 사이트에 바로 게시돼요.",
+      confirmLabel: isEdit ? "저장" : "등록",
+      action: save, // 저장하는 동안 버튼에 로딩 표시 · 끝나면 팝업이 닫혀요.
+    });
+  }
+
+  async function handleCancel() {
+    if (dirty) {
+      const ok = await confirm({ title: "작성 중인 내용이 사라져요", description: "저장하지 않고 목록으로 이동할까요?", confirmLabel: "이동" });
+      if (!ok) return;
     }
     router.push("/admin/notices");
   }
 
-  const toolButton = "rounded-md border border-zinc-300 px-2.5 py-1 text-xs disabled:opacity-50 dark:border-zinc-700";
-
   return (
-    <form onSubmit={submit} className="flex flex-col gap-8">
-      <Section title="기본 정보">
-        <div className="flex flex-col gap-3">
-          <Field label="제목 *">
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className={inputClass} placeholder="예: Naily 서비스 오픈 안내 🎉" />
-          </Field>
-          <Field label="게시일 (한국 시간 · 비워 두면 저장하는 순간)">
-            <input type="datetime-local" value={publishedAt} onChange={(e) => setPublishedAt(e.target.value)} className={inputClass} />
-          </Field>
-          <p className="-mt-1 text-xs text-zinc-500">게시일을 미래로 정하면 그 시간부터 사용자에게 보여요. (예약 게시)</p>
-          <div className="flex flex-wrap gap-2">
-            <Choice checked={isPublished} onChange={() => setIsPublished((v) => !v)} label={isPublished ? "공개" : "비공개"} />
-            <Choice checked={isPinned} onChange={() => setIsPinned((v) => !v)} label={isPinned ? "상단 고정 켬" : "상단 고정 끔"} />
-          </div>
+    <form onSubmit={handleSubmit} noValidate className="flex max-w-[860px] flex-col gap-6">
+      {/* ① 제목 */}
+      <section className="rounded-xl border border-a-line bg-a-base p-8">
+        <Field label="제목" required error={errors.title}>
+          <input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setDirty(true);
+              if (errors.title) setErrors((x) => ({ ...x, title: undefined }));
+            }}
+            maxLength={200}
+            aria-invalid={Boolean(errors.title) || undefined}
+            className={inputClass}
+            placeholder="예: Naily 서비스 오픈 안내 🎉"
+          />
+        </Field>
+      </section>
+
+      {/* ② 본문 */}
+      <section className="rounded-xl border border-a-line bg-a-base p-8">
+        <Field label="본문" required hint="버튼으로 바로 서식이 적용돼요. 보이는 그대로 사이트에 올라가요." error={errors.body}>
+          <RichTextEditor
+            initialHtml={notice?.contentHtml ?? ""}
+            maxLength={NOTICE_TEXT_MAX}
+            invalid={Boolean(errors.body)}
+            placeholder="공지 내용을 입력해 주세요"
+            onChange={(value, length) => {
+              setHtml(value);
+              setTextLength(length);
+              setDirty(true);
+              if (length > 0) setErrors((x) => (x.body ? { ...x, body: undefined } : x));
+            }}
+          />
+        </Field>
+      </section>
+
+      {/* ③ 이미지 첨부 */}
+      <section className="rounded-xl border border-a-line bg-a-base p-8">
+        <div className="mb-4">
+          <h2 className="text-base leading-6 font-bold">
+            이미지 첨부 <span className="ml-1 font-normal text-a-fg-tertiary tabular-nums">{attachments.length} / {NOTICE_IMAGE_MAX}</span>
+          </h2>
+          <p className="mt-0.5 text-[13px] leading-5 text-a-fg-tertiary">
+            최대 {NOTICE_IMAGE_MAX}장 · 장당 {NOTICE_IMAGE_MAX_MB}MB 이하 · JPG, JPEG, PNG · 본문 아래에 첨부한 순서대로 보여요
+          </p>
         </div>
-      </Section>
-
-      <Section
-        title="본문"
-        hint="빈 줄로 문단을 나눠요. 버튼으로 소제목 · 굵게 · 링크 · 이미지를 넣을 수 있어요."
-        action={
-          <div className="flex rounded-lg border border-zinc-300 p-0.5 text-xs dark:border-zinc-700">
-            {(["write", "preview"] as const).map((t) => (
+        <div className="flex flex-wrap gap-3">
+          {attachments.map((a, i) => (
+            <div key={a.key} className="relative size-[120px] overflow-hidden rounded-lg border border-a-line bg-a-subtle">
+              {/* 업로드 전 미리보기라 next/image 대신 일반 img를 써요. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={a.kind === "new" ? a.previewUrl : a.url} alt={`첨부 이미지 ${i + 1}`} className="size-full object-cover" />
               <button
-                key={t}
                 type="button"
-                onClick={() => setTab(t)}
-                className={`rounded-md px-2.5 py-1 ${tab === t ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : "text-zinc-500"}`}
+                aria-label={`첨부 이미지 ${i + 1} 삭제`}
+                onClick={() => removeAttachment(a.key)}
+                className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-a-inverse/80 text-a-fg-inverse hover:bg-a-inverse"
               >
-                {t === "write" ? "작성" : "미리보기"}
+                <X size={14} strokeWidth={2.25} aria-hidden />
               </button>
-            ))}
-          </div>
-        }
-      >
-        {tab === "write" ? (
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={addHeading} className={toolButton}>
-                소제목
-              </button>
-              <button type="button" onClick={addBold} className={toolButton}>
-                굵게
-              </button>
-              <button type="button" onClick={addLink} className={toolButton}>
-                링크
-              </button>
-              <button type="button" disabled={busy !== null} onClick={() => fileRef.current?.click()} className={toolButton}>
-                이미지 넣기
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) addImage(file);
-                }}
-              />
             </div>
-            <textarea
-              ref={textareaRef}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={16}
-              maxLength={20000}
-              className={`${inputClass} font-mono leading-6`}
-              placeholder={"## Naily가 문을 열었어요\n\n네일을 좋아하는 모든 분들이…"}
-            />
-            <p className="text-right text-[11px] text-zinc-500">{body.length.toLocaleString()} / 20,000</p>
-          </div>
-        ) : (
-          // 사용자 화면의 "펼친 본문"과 같은 배경 · 여백
-          <div className="mx-auto w-full max-w-[390px] rounded-xl bg-surface px-4 pt-6 pb-8">
-            {body.trim() ? <NoticeBody body={body} /> : <p className="text-sm text-fg-tertiary">본문이 비어 있어요.</p>}
-          </div>
-        )}
-      </Section>
+          ))}
+          {attachments.length < NOTICE_IMAGE_MAX && (
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="flex size-[120px] flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-a-line-strong bg-a-subtle text-sm text-a-fg-secondary transition-colors hover:bg-a-muted"
+            >
+              <Plus size={22} strokeWidth={1.75} aria-hidden />
+              추가
+            </button>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept={ACCEPT.join(",")}
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) addFiles(e.target.files);
+              e.target.value = ""; // 같은 파일을 다시 고를 수 있게
+            }}
+          />
+        </div>
+      </section>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={busy !== null}
-          className="rounded-lg bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
-        >
-          {id ? "수정 저장" : "등록"}
-        </button>
-        <Link href="/admin/notices" className="text-sm text-zinc-500 hover:underline">
-          취소
-        </Link>
-        {busy && <span className="text-sm text-zinc-500">{busy}</span>}
+      {/* ④ 예약 · ⑤ 취소 / 등록 — 긴 글에서도 항상 보이도록 화면 아래에 고정 */}
+      <div className="sticky bottom-0 z-20 -mt-2 flex items-center gap-3 border-t border-a-line bg-a-subtle/95 py-4 backdrop-blur">
+        {canSchedule && (
+          <>
+            <SchedulePicker
+              value={scheduledAt}
+              onApply={(iso) => {
+                setScheduledAt(iso);
+                setDirty(true);
+              }}
+            />
+            {scheduledAt && (
+              <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-a-info-line bg-a-info-bg pr-1.5 pl-3 text-sm font-medium text-a-info">
+                <Clock size={16} strokeWidth={1.75} aria-hidden />
+                {formatScheduleLabel(scheduledAt)}에 게시돼요
+                <button
+                  type="button"
+                  aria-label="예약 취소 (바로 등록으로 바꾸기)"
+                  onClick={() => {
+                    setScheduledAt(null);
+                    setDirty(true);
+                  }}
+                  className="flex size-6 items-center justify-center rounded-full hover:bg-a-info-line"
+                >
+                  <X size={14} strokeWidth={2.25} aria-hidden />
+                </button>
+              </span>
+            )}
+          </>
+        )}
+        <div className="ml-auto flex gap-2">
+          <Button onClick={handleCancel}>취소</Button>
+          <Button type="submit" variant="primary">
+            {isEdit ? "저장" : "등록"}
+          </Button>
+        </div>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
     </form>
   );
-}
-
-// ISO 시간 → 한국 시간 입력칸 값 "2026-11-18T09:00"
-// sv-SE(스웨덴) 형식이 "2026-11-18 09:00" 모양이라 공백만 T로 바꿔요.
-function toKstInput(iso: string): string {
-  const text = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(new Date(iso));
-  return text.replace(" ", "T");
-}
-
-// 입력칸 값(한국 시간) → ISO 시간. 한국은 서머타임이 없어서 항상 +09:00이에요. 빈 값은 그대로 ""(= 지금)
-function fromKstInput(value: string): string {
-  return value ? `${value}:00+09:00` : "";
 }

@@ -3,21 +3,21 @@
 // 이미지 파일은 브라우저가 Storage(banners/ 폴더)에 직접 올리고, 여기서는 경로와 글자만 받아요.
 import { refresh, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { MAX_ACTIVE_BANNERS as MAX_ACTIVE } from "@/lib/banner-rules";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "design-images";
 const PATH = /^banners\/\d{4}\/\d{2}\/[\w-]+\.(webp|jpg)$/;
 
-export type BannerFields = {
-  title: string;
-  linkUrl: string;
-  isActive: boolean;
-};
+export type BannerFields = { title: string; linkUrl: string; isActive: boolean };
+export type BannerImage = { path: string; width: number; height: number };
 
-type Result = { ok: true } | { ok: false; error: string };
+// notice: 저장은 됐지만 알려줄 것이 있을 때 (예: 노출 3장이 꽉 차서 꺼진 상태로 저장)
+type Result = { ok: true; notice?: string } | { ok: false; error: string };
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const isId = (id: number) => Number.isSafeInteger(id) && id > 0;
+const LIMIT_MESSAGE = `노출할 수 있는 배너는 최대 ${MAX_ACTIVE}개예요. 다른 배너의 노출을 먼저 꺼 주세요`;
 
 function validate(input: BannerFields) {
   const title = String(input.title ?? "").trim();
@@ -31,67 +31,79 @@ function validate(input: BannerFields) {
   return { ok: true as const, row: { title, link_url: linkUrl || null, is_active: Boolean(input.isActive) } };
 }
 
-// 저장 후 공통 처리: 사용자 홈 배너 캐시 갱신
+function validImage(image: BannerImage | undefined) {
+  return Boolean(image && PATH.test(image.path) && Number.isInteger(image.width) && Number.isInteger(image.height) && image.width > 0 && image.height > 0);
+}
+
+// DB 트리거가 보낸 "최대 3장" 오류인지
+const isLimitError = (message: string) => message.includes("최대 3장");
+
+async function activeCount(supabase: Supabase, exceptId?: number) {
+  let q = supabase.from("banners").select("id", { count: "exact", head: true }).eq("is_active", true);
+  if (exceptId) q = q.neq("id", exceptId);
+  const { count } = await q;
+  return count ?? 0;
+}
+
+// 사용자 홈 배너 캐시 갱신
 function revalidate() {
   updateTag("banners");
 }
 
-export async function createBanner(input: BannerFields & { pcImagePath: string; mobileImagePath: string }): Promise<Result> {
+export async function createBanner(input: BannerFields & { image: BannerImage }): Promise<Result> {
   await requireAdmin();
   const checked = validate(input);
   if (!checked.ok) return checked;
-  if (!PATH.test(input.pcImagePath) || !PATH.test(input.mobileImagePath)) {
-    return { ok: false, error: "이미지 경로가 올바르지 않아요." };
-  }
+  if (!validImage(input.image)) return { ok: false, error: "이미지 정보가 올바르지 않아요." };
 
   const supabase = await createClient();
+  // 이미 3장이 노출 중이면, 새 배너는 꺼진 상태로 저장하고 안내해요. (Figma ADMIN 06)
+  let notice: string | undefined;
+  if (checked.row.is_active && (await activeCount(supabase)) >= MAX_ACTIVE) {
+    checked.row.is_active = false;
+    notice = `노출 중인 배너가 이미 ${MAX_ACTIVE}개라서 꺼진 상태로 저장했어요`;
+  }
+
   // 새 배너는 맨 뒤 순서로 넣어요.
   const { data: last } = await supabase.from("banners").select("sort_order").order("sort_order", { ascending: false }).limit(1);
   const sortOrder = ((last?.[0]?.sort_order as number | undefined) ?? -1) + 1;
 
   const { error } = await supabase.from("banners").insert({
     ...checked.row,
-    pc_image_path: input.pcImagePath,
-    mobile_image_path: input.mobileImagePath,
+    image_path: input.image.path,
+    image_width: input.image.width,
+    image_height: input.image.height,
     sort_order: sortOrder,
   });
-  // 노출 중 배너가 이미 3장이면 DB가 "최대 3장" 오류를 돌려줘요. 그 문구를 그대로 보여줘요.
-  if (error) return { ok: false, error: `저장하지 못했어요: ${error.message}` };
+  if (error) return { ok: false, error: isLimitError(error.message) ? LIMIT_MESSAGE : `저장에 실패했어요: ${error.message}` };
 
   revalidate();
-  return { ok: true };
+  return { ok: true, notice };
 }
 
-export async function updateBanner(
-  id: number,
-  input: BannerFields & { pcImagePath?: string; mobileImagePath?: string },
-): Promise<Result> {
+export async function updateBanner(id: number, input: BannerFields & { image?: BannerImage }): Promise<Result> {
   await requireAdmin();
   if (!isId(id)) return { ok: false, error: "잘못된 배너예요." };
   const checked = validate(input);
   if (!checked.ok) return checked;
-  for (const path of [input.pcImagePath, input.mobileImagePath]) {
-    if (path !== undefined && !PATH.test(path)) return { ok: false, error: "이미지 경로가 올바르지 않아요." };
-  }
+  if (input.image !== undefined && !validImage(input.image)) return { ok: false, error: "이미지 정보가 올바르지 않아요." };
 
   const supabase = await createClient();
   // 이미지를 바꾸면 예전 파일을 지워야 해서, 바꾸기 전 경로를 먼저 읽어 둬요.
-  const { data: before } = await supabase.from("banners").select("pc_image_path, mobile_image_path").eq("id", id).maybeSingle();
+  const { data: before } = await supabase.from("banners").select("image_path").eq("id", id).maybeSingle();
 
   const row: Record<string, unknown> = { ...checked.row };
-  if (input.pcImagePath) row.pc_image_path = input.pcImagePath;
-  if (input.mobileImagePath) row.mobile_image_path = input.mobileImagePath;
+  if (input.image) {
+    row.image_path = input.image.path;
+    row.image_width = input.image.width;
+    row.image_height = input.image.height;
+  }
 
   const { data, error } = await supabase.from("banners").update(row).eq("id", id).select("id");
-  if (error) return { ok: false, error: `저장하지 못했어요: ${error.message}` };
+  if (error) return { ok: false, error: isLimitError(error.message) ? LIMIT_MESSAGE : `저장에 실패했어요: ${error.message}` };
   if (!data || data.length === 0) return { ok: false, error: "배너가 없거나 권한이 없어요." };
 
-  if (before) {
-    const old: string[] = [];
-    if (input.pcImagePath && input.pcImagePath !== before.pc_image_path) old.push(before.pc_image_path as string);
-    if (input.mobileImagePath && input.mobileImagePath !== before.mobile_image_path) old.push(before.mobile_image_path as string);
-    await removeFiles(supabase, old);
-  }
+  if (input.image && before && before.image_path !== input.image.path) await removeFiles(supabase, [before.image_path as string]);
 
   revalidate();
   refresh();
@@ -103,49 +115,44 @@ export async function deleteBanner(id: number): Promise<Result> {
   if (!isId(id)) return { ok: false, error: "잘못된 배너예요." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("banners").delete().eq("id", id).select("pc_image_path, mobile_image_path");
-  if (error) return { ok: false, error: `삭제하지 못했어요: ${error.message}` };
+  const { data, error } = await supabase.from("banners").delete().eq("id", id).select("image_path");
+  if (error) return { ok: false, error: `삭제에 실패했어요: ${error.message}` };
   if (!data || data.length === 0) return { ok: false, error: "배너가 없거나 권한이 없어요." };
 
-  await removeFiles(supabase, [data[0].pc_image_path as string, data[0].mobile_image_path as string]);
+  await removeFiles(supabase, [data[0].image_path as string]);
 
   revalidate();
   refresh();
   return { ok: true };
 }
 
+// 노출 스위치: 바꾸는 즉시 저장. 4번째를 켜려고 하면 DB가 막고, 안내 문구를 돌려줘요.
 export async function setBannerActive(id: number, isActive: boolean): Promise<Result> {
   await requireAdmin();
   if (!isId(id)) return { ok: false, error: "잘못된 배너예요." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("banners").update({ is_active: Boolean(isActive) }).eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  const { data, error } = await supabase.from("banners").update({ is_active: Boolean(isActive) }).eq("id", id).select("id");
+  if (error) return { ok: false, error: isLimitError(error.message) ? LIMIT_MESSAGE : error.message };
+  if (!data || data.length === 0) return { ok: false, error: "배너가 없거나 권한이 없어요." };
 
   revalidate();
   refresh();
   return { ok: true };
 }
 
-// 순서 바꾸기: 바로 위(-1) 또는 아래(+1) 배너와 자리를 바꾼 뒤, 0, 1, 2… 로 다시 번호를 매겨요.
-export async function moveBanner(id: number, direction: -1 | 1): Promise<Result> {
+// 순서 바꾸기: 화면의 순서(배너 번호 목록) 그대로 0, 1, 2… 를 매겨요.
+export async function reorderBanners(ids: number[]): Promise<Result> {
   await requireAdmin();
-  if (!isId(id) || (direction !== -1 && direction !== 1)) return { ok: false, error: "잘못된 요청이에요." };
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 || !ids.every(isId) || new Set(ids).size !== ids.length) {
+    return { ok: false, error: "잘못된 요청이에요." };
+  }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.from("banners").select("id").order("sort_order").order("id");
-  if (error) return { ok: false, error: error.message };
-
-  const ids = data.map((row) => row.id as number);
-  const from = ids.indexOf(id);
-  const to = from + direction;
-  if (from === -1 || to < 0 || to >= ids.length) return { ok: true }; // 맨 위/맨 아래면 그대로
-  [ids[from], ids[to]] = [ids[to], ids[from]];
-
-  // 배너는 많아야 몇 장이라 한 줄씩 저장해도 충분해요.
-  for (const [index, bannerId] of ids.entries()) {
-    const { error: updateError } = await supabase.from("banners").update({ sort_order: index }).eq("id", bannerId);
-    if (updateError) return { ok: false, error: updateError.message };
+  // 배너는 많아야 수십 장이라 한 줄씩 저장해도 충분해요.
+  for (const [index, id] of ids.entries()) {
+    const { error } = await supabase.from("banners").update({ sort_order: index }).eq("id", id);
+    if (error) return { ok: false, error: `순서를 바꾸지 못했어요: ${error.message}` };
   }
 
   revalidate();

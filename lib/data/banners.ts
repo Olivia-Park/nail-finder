@@ -8,8 +8,9 @@ const BUCKET = "design-images";
 export type Banner = {
   id: number;
   title: string; // 대체 텍스트로 써요
-  pcImageUrl: string; // 2400×600 (4:1)
-  mobileImageUrl: string; // 1080×360 (3:1)
+  imageUrl: string; // 1080×360 (3:1) · PC · 모바일 공통
+  width: number;
+  height: number;
   linkUrl: string | null;
 };
 
@@ -21,19 +22,19 @@ export async function getActiveBanners(): Promise<Banner[]> {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("banners")
-    .select("id, title, pc_image_path, mobile_image_path, link_url")
+    .select("id, title, image_path, image_width, image_height, link_url")
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true })
     .limit(3); // DB에서도 3장까지만 노출되게 막혀 있지만 한 번 더 제한해요.
 
   if (error) throw new Error(`배너를 불러오지 못했어요: ${error.message}`);
 
-  const url = (path: string) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
   return data.map((row) => ({
     id: row.id,
     title: row.title,
-    pcImageUrl: url(row.pc_image_path),
-    mobileImageUrl: url(row.mobile_image_path),
+    imageUrl: supabase.storage.from(BUCKET).getPublicUrl(row.image_path).data.publicUrl,
+    width: row.image_width,
+    height: row.image_height,
     linkUrl: row.link_url,
   }));
 }

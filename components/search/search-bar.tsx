@@ -30,9 +30,10 @@ export function SearchBar({ initialQuery }: { initialQuery: string }) {
 
   return (
     <div className="sticky top-0 z-40 bg-canvas">
-      <div className="mx-auto flex w-full max-w-[1200px] items-center gap-1 py-1.5 pr-1 pl-4 md:pl-6 lg:py-3.5 lg:pr-6 lg:pl-8 xl:pr-0 xl:pl-0">
-        <form role="search" onSubmit={submit} className="flex h-11 flex-1 items-center gap-2 rounded-xl bg-surface px-3">
-          <Search size={20} {...ICON} className="shrink-0 text-fg-tertiary" />
+      {/* 높이: 사이트 헤더와 같게 모바일 64 · PC 80 */}
+      <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center gap-1 pr-1 pl-4 md:pl-6 lg:h-20 lg:pr-6 lg:pl-8 xl:pr-0 xl:pl-0">
+        <form role="search" onSubmit={submit} className="flex h-12 flex-1 items-center gap-2 rounded-xl bg-surface px-3.5">
+          <Search size={22} {...ICON} className="shrink-0 text-fg-tertiary" />
           <input
             type="search"
             name="q"
@@ -51,8 +52,8 @@ export function SearchBar({ initialQuery }: { initialQuery: string }) {
             </button>
           )}
         </form>
-        <button type="button" aria-label="검색 닫기" onClick={close} className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
-          <X size={24} {...ICON} />
+        <button type="button" aria-label="검색 닫기" onClick={close} className="flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
+          <X size={26} {...ICON} />
         </button>
       </div>
     </div>

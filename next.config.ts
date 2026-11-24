@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
         hostname: "*.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      // 카카오 프로필 사진 (k.kakaocdn.net, img1.kakaocdn.net 등)
+      { protocol: "https", hostname: "**.kakaocdn.net" },
     ],
   },
 };

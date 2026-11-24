@@ -1,12 +1,14 @@
 "use client";
 // 홈 롤링 배너 (Figma SCREEN 01 ① · 07)
-// - 모바일 358×120(3:1) · 모서리 16 / PC 1200×300(4:1) · 모서리 20
+// - 이미지 1장(1200×300 · 4:1)을 PC · 모바일에 같이 써요. (Figma ADMIN 06)
+//   모바일: 화면 폭 − 좌우 16px(390 기준 358×90) · 모서리 12 / PC(768~): 최대 560×140으로 가운데 정렬 · 모서리 16
+//   상단 바보다 눈에 띄지 않도록 낮게 만들었어요. (유아이볼 참고 · 2026-11-19)
 // - 4초마다 자동으로 넘어가고, 손가락(또는 마우스)으로 밀어서 넘길 수 있어요. 끝에서 처음으로 자연스럽게 이어져요(무한 루프).
 // - 아래 인디케이터: 회색 트랙 위 흰 막대가 현재 위치. 배너가 1장이면 인디케이터와 자동 넘김을 숨겨요.
 //
 // 무한 루프 원리: [마지막 복사본, 1, 2, 3, 첫 번째 복사본] 처럼 양 끝에 복사본을 붙여 두고,
 // 복사본에 도착하면 애니메이션 없이 "진짜" 배너 위치로 순간이동해요. 눈으로는 계속 이어지는 것처럼 보여요.
-import { getImageProps } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Banner } from "@/lib/data/banners";
@@ -104,14 +106,14 @@ export function RollingBanner({ banners }: { banners: Banner[] }) {
     <section
       aria-roledescription="carousel"
       aria-label="이벤트 배너"
-      className="pt-2 lg:pt-4"
+      className="mx-auto w-full max-w-[560px] pt-2 lg:pt-4"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
       <div
-        className="relative aspect-[3/1] touch-pan-y overflow-hidden rounded-2xl bg-surface select-none lg:aspect-[4/1] lg:rounded-[20px]"
+        className="relative aspect-[4/1] touch-pan-y overflow-hidden rounded-xl bg-surface select-none md:rounded-2xl"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -149,9 +151,9 @@ export function RollingBanner({ banners }: { banners: Banner[] }) {
         </div>
       </div>
 
-      {/* 인디케이터: 모바일 72×2 · PC 120×2. 막대 너비 = 트랙 ÷ 배너 수 */}
+      {/* 인디케이터: 모바일 64×2 · PC 96×2. 막대 너비 = 트랙 ÷ 배너 수 */}
       {loop && (
-        <div className="mx-auto mt-3 h-0.5 w-[72px] overflow-hidden rounded-full bg-muted lg:mt-4 lg:w-[120px]" aria-hidden>
+        <div className="mx-auto mt-2.5 h-0.5 w-16 overflow-hidden rounded-full bg-muted lg:mt-3 lg:w-24" aria-hidden>
           <div
             className="h-full rounded-full bg-fg transition-transform duration-300 ease-out"
             style={{ width: `${100 / count}%`, transform: `translateX(${current * 100}%)` }}
@@ -163,29 +165,20 @@ export function RollingBanner({ banners }: { banners: Banner[] }) {
 }
 
 function BannerSlide({ banner, eager }: { banner: Banner; eager: boolean }) {
-  // <picture>: 화면 폭이 1024px 이상이면 PC 이미지, 아니면 모바일 이미지를 받아요. (둘 다 받지 않아요)
-  // getImageProps: next/image의 이미지 최적화(크기별 WebP)를 <picture>에서도 쓸 수 있게 해 줘요.
-  const common = { alt: banner.title, sizes: "(min-width: 1280px) 1200px, 100vw" };
-  // 첫 배너는 화면에 바로 보이니까 먼저 받고, 나머지는 필요할 때 받아요.
-  const priority = eager ? { loading: "eager" as const, fetchPriority: "high" as const } : { loading: "lazy" as const };
-  const {
-    props: { srcSet: pcSrcSet },
-  } = getImageProps({ ...common, src: banner.pcImageUrl, width: 2400, height: 600, quality: 80 });
-  const { props: mobileProps } = getImageProps({
-    ...common,
-    ...priority,
-    src: banner.mobileImageUrl,
-    width: 1080,
-    height: 360,
-    quality: 80,
-  });
-
+  // 첫 배너는 화면에 바로 보이니까 먼저 받고(preload), 나머지는 필요할 때 받아요.
+  // sizes: 화면에 그려지는 실제 폭(PC 최대 560px)을 알려 주면, 그 크기에 맞는 파일만 받아요.
   const picture = (
-    <picture>
-      <source media="(min-width: 1024px)" srcSet={pcSrcSet} sizes={common.sizes} />
-      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt는 mobileProps 안에 들어 있어요 */}
-      <img {...mobileProps} draggable={false} className="size-full object-cover" />
-    </picture>
+    <Image
+      src={banner.imageUrl}
+      alt={banner.title}
+      width={banner.width}
+      height={banner.height}
+      sizes="(min-width: 768px) 560px, 100vw"
+      preload={eager}
+      loading={eager ? undefined : "lazy"}
+      draggable={false}
+      className="size-full object-cover"
+    />
   );
 
   if (!banner.linkUrl) return picture;

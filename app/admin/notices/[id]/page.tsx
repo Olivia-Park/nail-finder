@@ -1,8 +1,11 @@
-// 공지 수정 (/admin/notices/공지번호)
-import Link from "next/link";
+// 공지 수정 (/admin/notices/공지번호) — 작성 화면과 같은 폼을 "수정 모드"로 써요.
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/admin/ui";
 import { getAdminNotice } from "@/lib/data/admin-notices";
 import { NoticeForm } from "../notice-form";
+
+export const metadata: Metadata = { title: "공지 수정" };
 
 export default async function EditNoticePage({ params }: PageProps<"/admin/notices/[id]">) {
   const { id: raw } = await params;
@@ -13,14 +16,9 @@ export default async function EditNoticePage({ params }: PageProps<"/admin/notic
   if (!notice) notFound();
 
   return (
-    <section>
-      <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">공지 수정</h1>
-        <Link href="/admin/notices" className="text-sm text-zinc-500 hover:underline">
-          목록으로
-        </Link>
-      </div>
-      <NoticeForm id={notice.id} initial={notice} />
-    </section>
+    <>
+      <PageHeader title="공지 수정" />
+      <NoticeForm key={notice.id} notice={notice} />
+    </>
   );
 }

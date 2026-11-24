@@ -26,7 +26,7 @@ export default function SupportPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex min-h-[calc(100dvh-56px)] flex-col items-center justify-center gap-6 px-6 pb-12 lg:min-h-[calc(100dvh-72px)]">
+      <main className="flex min-h-[calc(100dvh-64px)] flex-col items-center justify-center gap-6 px-6 pb-12 lg:min-h-[calc(100dvh-80px)]">
         {/* Naily 아이콘 80×80 · radius 20 · 검정 배경과 구분되도록 1px 테두리 */}
         <div className="size-20 overflow-hidden rounded-[20px] border border-line bg-elevated">
           <Image src="/icons/icon-192.png" alt="" width={192} height={192} className="size-full" />
