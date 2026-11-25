@@ -29,10 +29,11 @@ type State = {
   status: "loading" | "ready";
   user: SessionUser | null;
   saved: ReadonlySet<string>;
+  savedAtLoad: ReadonlySet<string>; // 페이지를 불러올 때 이미 찜해 둔 것 (찜 수 화면 보정용)
   login: { reason: LoginReason; next: string } | null;
 };
 
-const INITIAL: State = { status: "loading", user: null, saved: new Set(), login: null };
+const INITIAL: State = { status: "loading", user: null, saved: new Set(), savedAtLoad: new Set(), login: null };
 
 let state: State = INITIAL;
 const listeners = new Set<() => void>();
@@ -50,7 +51,7 @@ function subscribe(listener: () => void) {
 export const session = {
   // 서버에서 받은 최신 정보로 채워요. (로그인 · 로그아웃 후 router.refresh() 때도 다시 불려요)
   hydrate(user: SessionUser | null, savedIds: string[]) {
-    update({ status: "ready", user, saved: new Set(savedIds) });
+    update({ status: "ready", user, saved: new Set(savedIds), savedAtLoad: new Set(savedIds) });
   },
   setSaved(designId: string, on: boolean) {
     const saved = new Set(state.saved);
@@ -66,7 +67,7 @@ export const session = {
   },
   // 로그아웃 · 탈퇴 직후: 서버 응답을 기다리지 않고 화면에서 바로 로그아웃 상태로
   clear() {
-    update({ user: null, saved: new Set() });
+    update({ user: null, saved: new Set(), savedAtLoad: new Set() });
   },
 };
 

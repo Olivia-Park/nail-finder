@@ -41,7 +41,7 @@ function QrModal({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="카카오페이 후원 QR">
       <button type="button" aria-label="닫기" tabIndex={-1} onClick={onClose} className="absolute inset-0 animate-fade-in bg-dim" />
       <div ref={ref} className="relative flex w-[min(300px,calc(100vw-48px))] animate-pop-in flex-col items-end gap-2 lg:w-[360px]">
-        <button type="button" aria-label="닫기" onClick={onClose} className="flex size-11 items-center justify-center rounded-full text-fg hover:bg-white/10">
+        <button type="button" aria-label="닫기" onClick={onClose} className="flex size-11 items-center justify-center rounded-full text-fg hover:bg-hover">
           <X size={24} {...ICON} />
         </button>
         {/* QR이 흐려지지 않도록 원본 해상도 그대로 보여줘요 (unoptimized: 자동 압축 안 함) */}

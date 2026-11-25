@@ -229,15 +229,29 @@ export function DesignForm({ tags, design }: { tags: Tag[]; design?: AdminDesign
         invalid={Boolean(errors.photo)}
       >
         {isEdit && design?.images[0] ? (
-          <div className="flex justify-center rounded-xl bg-a-subtle p-4">
-            <Image
-              src={design.images[0].url}
-              alt={design.title}
-              width={design.images[0].width ?? 900}
-              height={design.images[0].height ?? 1200}
-              sizes="360px"
-              className="h-auto max-h-[360px] w-auto rounded-lg"
-            />
+          // 수정 화면: 등록된 사진을 순서대로 모두 보여줘요. (첫 장 = 대표 사진, 사이트 목록 · 카드에 쓰여요)
+          <div className="rounded-xl bg-a-subtle p-4">
+            <ol className="grid grid-cols-3 gap-3 sm:max-w-[480px]">
+              {design.images.map((image, i) => (
+                <li key={image.path} className="relative overflow-hidden rounded-lg bg-a-muted">
+                  <div className="relative aspect-[3/4]">
+                    <Image src={image.url} alt={`${design.title} ${i + 1}번째 사진`} fill sizes="160px" className="object-cover" />
+                  </div>
+                  <span
+                    className={`absolute top-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-xs leading-4 font-bold ${
+                      i === 0 ? "bg-a-inverse text-a-fg-inverse" : "bg-a-base/90 text-a-fg"
+                    }`}
+                  >
+                    {i === 0 ? "대표" : i + 1}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            {design.images.length > 1 && (
+              <p className="mt-3 text-[13px] leading-5 text-a-fg-tertiary">
+                사진 {design.images.length}장 · 상세 화면에서 이 순서대로 넘겨 볼 수 있어요.
+              </p>
+            )}
           </div>
         ) : (
           <>

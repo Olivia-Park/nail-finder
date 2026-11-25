@@ -85,15 +85,15 @@ export function filterByQuery<T extends Filterable>(designs: T[], query: string,
 
 // ---------------------------------------------------------------------
 // 정렬
-// latest: 최신순(기본) / popular: 인기순(상세 페이지 조회수)
+// latest: 최신순(기본) / popular: 인기순 = 찜 수가 많은 순 (같으면 조회수 → 최신순) · 2026-11-25 조회수에서 변경
 // ---------------------------------------------------------------------
 export type SortKey = "latest" | "popular";
 
 export const SORT_LABELS: Record<SortKey, string> = { latest: "최신순", popular: "인기순" };
 
-export function sortDesigns<T extends { createdAt: string; viewCount: number }>(designs: T[], sort: SortKey): T[] {
+export function sortDesigns<T extends { createdAt: string; viewCount: number; saveCount: number }>(designs: T[], sort: SortKey): T[] {
   const byLatest = (a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
-  if (sort === "popular") return [...designs].sort((a, b) => b.viewCount - a.viewCount || byLatest(a, b));
+  if (sort === "popular") return [...designs].sort((a, b) => b.saveCount - a.saveCount || b.viewCount - a.viewCount || byLatest(a, b));
   return [...designs].sort(byLatest);
 }
 

@@ -30,7 +30,7 @@ export default function MePage() {
   );
 }
 
-const row = "flex h-14 items-center px-5 text-base leading-6 font-medium hover:bg-white/[0.03]";
+const row = "flex h-14 items-center px-5 text-base leading-6 font-medium hover:bg-hover";
 
 async function MeContent() {
   const user = await requireUser("/me");

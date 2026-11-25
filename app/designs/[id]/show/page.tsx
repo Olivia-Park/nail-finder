@@ -26,5 +26,5 @@ async function ShowContent({ params }: { params: PageProps<"/designs/[id]/show">
   const design = await getDesign(id);
   if (!design) notFound();
 
-  return <ShowMode title={design.title} image={design.image} backHref={`/designs/${design.id}`} />;
+  return <ShowMode title={design.title} images={design.images} backHref={`/designs/${design.id}`} />;
 }

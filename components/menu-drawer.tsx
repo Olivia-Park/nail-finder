@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useRef } from "react";
 import { Avatar } from "@/components/avatar";
 import { ArrowUpRight, ChevronRight, ICON, InstagramIcon, X } from "@/components/icons";
+import { ThemeToggle } from "@/components/theme";
 import { useModal } from "@/components/use-modal";
 import { session, useSession } from "@/lib/session-store";
 import { SITE } from "@/lib/site";
@@ -44,7 +45,7 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
         className="absolute inset-y-0 right-0 flex h-dvh w-[min(300px,80vw)] animate-slide-in-right flex-col bg-elevated"
       >
         <div className="flex h-16 shrink-0 items-center justify-end pr-1 lg:h-20">
-          <button type="button" aria-label="메뉴 닫기" onClick={onClose} className="flex size-12 items-center justify-center rounded-full hover:bg-white/10">
+          <button type="button" aria-label="메뉴 닫기" onClick={onClose} className="flex size-12 items-center justify-center rounded-full hover:bg-hover">
             <X size={26} {...ICON} />
           </button>
         </div>
@@ -113,6 +114,11 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
 
         <div className="flex-1" />
 
+        {/* 화면 모드: 시스템 · 라이트 · 다크 (components/theme.tsx) */}
+        <div className="border-t border-line px-5 py-4 pl-6">
+          <ThemeToggle />
+        </div>
+
         <div className="border-t border-line pt-5 pr-5 pb-[max(40px,env(safe-area-inset-bottom))] pl-6">
           <a
             href={SITE.instagramUrl}
@@ -151,7 +157,7 @@ function AccountArea({ onClose, onLogin }: { onClose: () => void; onLogin: () =>
 
   return (
     <div className="border-b border-line">
-      <Link href="/me" onClick={onClose} className="flex items-center gap-3 pt-1 pr-4 pb-5 pl-5 hover:bg-white/[0.03]">
+      <Link href="/me" onClick={onClose} className="flex items-center gap-3 pt-1 pr-4 pb-5 pl-5 hover:bg-hover">
         <Avatar url={user.avatarUrl} size={48} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[17px] leading-6 font-bold">{user.nickname ?? "회원"} 님</span>

@@ -76,7 +76,7 @@ export function FilterPanel({ tags, initialSelected, designTagIds, onClose, onAp
           <h2 id="filter-title" className="text-xl leading-7 font-bold tracking-[-0.01em]">
             필터
           </h2>
-          <button type="button" aria-label="필터 닫기" onClick={close} className="flex size-11 items-center justify-center rounded-full hover:bg-white/10">
+          <button type="button" aria-label="필터 닫기" onClick={close} className="flex size-11 items-center justify-center rounded-full hover:bg-hover">
             <X size={24} {...ICON} />
           </button>
         </div>

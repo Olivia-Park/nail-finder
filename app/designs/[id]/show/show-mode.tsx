@@ -4,6 +4,7 @@
 // - 화면 꺼짐 방지 (Wake Lock): 디자이너가 보는 동안 화면이 어두워지지 않게
 // - 두 손가락으로 확대 (브라우저 기본 기능)
 // - 화면을 탭하면 닫기 버튼 등이 나타났다가 3초 뒤 사라져요
+// - 사진이 2~3장이면 좌우로 밀어서 넘겨요. (아래 점으로 몇 번째인지 표시)
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,11 +12,12 @@ import type { DesignImage } from "@/lib/data/designs";
 
 type Props = {
   title: string;
-  image: DesignImage;
+  images: DesignImage[]; // 첫 장이 대표 사진
   backHref: string;
 };
 
-export function ShowMode({ title, image, backHref }: Props) {
+export function ShowMode({ title, images, backHref }: Props) {
+  const [index, setIndex] = useState(0);
   const router = useRouter();
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [controls, setControls] = useState(true);
@@ -89,9 +91,37 @@ export function ShowMode({ title, image, backHref }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black text-white" onClick={showControls}>
-      <div className="relative h-dvh w-full">
-        <Image src={image.url} alt={title} fill sizes="100vw" quality={90} preload className="object-contain" />
+      <div
+        className="flex h-dvh w-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+      >
+        {images.map((image, i) => (
+          <div key={image.url} className="relative h-dvh w-full shrink-0 snap-center snap-always">
+            <Image
+              src={image.url}
+              alt={i === 0 ? title : `${title} (${i + 1}번째 사진)`}
+              fill
+              sizes="100vw"
+              quality={90}
+              preload={i === 0}
+              loading={i === 0 ? undefined : "lazy"}
+              className="object-contain"
+            />
+          </div>
+        ))}
       </div>
+
+      {/* 사진이 여러 장이면: 점 인디케이터 (항상 보여요) */}
+      {images.length > 1 && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(3.25rem,calc(env(safe-area-inset-bottom)+2.75rem))] flex justify-center gap-1.5" aria-hidden>
+          {images.map((image, i) => (
+            <span key={image.url} className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-white" : "w-1.5 bg-white/45"}`} />
+          ))}
+        </div>
+      )}
 
       {/* 위쪽: 닫기, 전체 화면 */}
       <div
@@ -128,7 +158,8 @@ export function ShowMode({ title, image, backHref }: Props) {
       <div
         className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-xs text-white/80 ${controlFade}`}
       >
-        {awake ? "화면이 꺼지지 않게 유지 중이에요 · " : ""}두 손가락으로 확대할 수 있어요
+        {awake ? "화면이 꺼지지 않게 유지 중이에요 · " : ""}
+        {images.length > 1 ? "옆으로 밀어 다른 각도 보기 · " : ""}두 손가락으로 확대할 수 있어요
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { LoginSheet } from "@/components/session/login-sheet";
 import { SessionBootstrap } from "@/components/session/session-bootstrap";
 import { SEARCH_INDEXING } from "@/lib/indexing";
 import { SiteToaster } from "@/components/site-toast";
+import { THEME_SCRIPT, ThemeSync } from "@/components/theme";
 import { VisitTracker } from "@/components/visit-tracker";
 import { SITE } from "@/lib/site";
 import { notoSansKr } from "./fonts";
@@ -32,18 +33,27 @@ export const metadata: Metadata = {
   ...(SEARCH_INDEXING ? {} : { robots: { index: false, follow: false } }),
 };
 
-// 휴대폰 상단 상태 표시줄 색 등 화면 관련 설정 (항상 검정 테마)
+// 휴대폰 상단 상태 표시줄 색 등 화면 관련 설정
+// themeColor: 시스템 설정에 맞춰 흰색/검정. 사용자가 메뉴에서 직접 고르면 테마 스크립트가 바꿔요. (components/theme.tsx)
 // viewportFit: "cover" → 아이폰 하단 홈바 영역까지 화면을 쓰고, 여백은 env(safe-area-inset-*)로 직접 줘요.
 export const viewport: Viewport = {
-  themeColor: "#000000",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
+  colorScheme: "light dark",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // className의 "dark": 사용자 화면의 dark: 스타일을 항상 켜요. (관리자 화면은 흰색 테마라 제외 · globals.css 참고)
-    <html lang="ko" className={`dark ${notoSansKr.variable} h-full antialiased`}>
+    // 라이트 · 다크 모드: <head>의 테마 스크립트가 그리기 전에 <html>에 dark 클래스를 붙이거나 떼요.
+    // 스크립트가 class를 바꾸기 때문에, 서버가 만든 HTML과 달라도 경고하지 않게 suppressHydrationWarning을 붙여요.
+    // (관리자 화면은 모드와 상관없이 항상 흰색 테마 · globals.css 참고)
+    <html lang="ko" className={`${notoSansKr.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col bg-canvas text-fg">
         {children}
         <VisitTracker />
@@ -53,6 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <LoginSheet />
         <SiteToaster />
+        <ThemeSync />
       </body>
     </html>
   );

@@ -52,7 +52,7 @@ export function SearchBar({ initialQuery }: { initialQuery: string }) {
             </button>
           )}
         </form>
-        <button type="button" aria-label="검색 닫기" onClick={close} className="flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-white/10">
+        <button type="button" aria-label="검색 닫기" onClick={close} className="flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-hover">
           <X size={26} {...ICON} />
         </button>
       </div>

@@ -49,17 +49,18 @@ export function SaveButton({ designId, variant = "card" }: { designId: string; v
   const data = ready ? { "data-saved": saved } : {};
 
   if (variant === "detail") {
+    // 디자인 상세 하단: 52×52 정사각 아이콘 버튼 (공유 버튼과 같은 모양)
     return (
       <button
         type="button"
         onClick={toggle}
         aria-pressed={saved}
         aria-label={label}
+        title={label}
         {...data}
-        className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-300 px-4 py-3 text-sm font-medium whitespace-nowrap dark:border-zinc-700"
+        className="flex size-[52px] shrink-0 items-center justify-center rounded-xl border border-line text-fg transition-colors hover:bg-hover"
       >
-        <HeartIcon saved={saved} size={18} />
-        {saved ? "찜함" : "찜"}
+        <HeartIcon saved={saved} size={24} />
       </button>
     );
   }
@@ -73,7 +74,7 @@ export function SaveButton({ designId, variant = "card" }: { designId: string; v
       {...data}
       className="absolute right-1 bottom-1 flex size-11 items-center justify-center"
     >
-      <span className="flex size-9 items-center justify-center rounded-full bg-black/35 backdrop-blur-[2px]">
+      <span className="flex size-9 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-[2px]">
         <HeartIcon saved={saved} size={20} />
       </span>
     </button>
@@ -88,7 +89,7 @@ function HeartIcon({ saved, size }: { saved: boolean; size: number }) {
       size={size}
       strokeWidth={1.75}
       aria-hidden
-      className={saved ? "animate-heart-pop fill-point text-point" : "text-white"}
+      className={saved ? "animate-heart-pop fill-point text-point" : "text-current"}
     />
   );
 }

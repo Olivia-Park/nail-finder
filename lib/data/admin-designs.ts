@@ -15,6 +15,8 @@ export type AdminDesignRow = {
   createdAt: string;
   updatedAt: string;
   thumbnailUrl: string | null;
+  viewCount: number; // 조회수
+  saveCount: number; // 찜 수
 };
 
 export type AdminDesignList = {
@@ -74,7 +76,7 @@ export async function getAdminDesignList(query: DesignListQuery): Promise<AdminD
   // 1) 지금 페이지의 20개 + 전체 개수(count)
   let listQuery = supabase
     .from("designs")
-    .select(`id, title, status, created_at, updated_at, design_images(storage_path, sort_order)${join}`, { count: "exact" })
+    .select(`id, title, status, created_at, updated_at, view_count, save_count, design_images(storage_path, sort_order)${join}`, { count: "exact" })
     .order("created_at", { ascending: false })
     .range(fromIndex, fromIndex + PAGE_SIZE - 1);
   if (query.status) listQuery = listQuery.eq("status", query.status);
@@ -101,6 +103,8 @@ export async function getAdminDesignList(query: DesignListQuery): Promise<AdminD
     status: DesignStatus;
     created_at: string;
     updated_at: string;
+    view_count: number;
+    save_count: number;
     design_images: { storage_path: string; sort_order: number }[];
   };
 
@@ -113,6 +117,8 @@ export async function getAdminDesignList(query: DesignListQuery): Promise<AdminD
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       thumbnailUrl: cover ? publicUrl(supabase, cover.storage_path) : null,
+      viewCount: row.view_count,
+      saveCount: row.save_count,
     };
   });
 

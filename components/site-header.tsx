@@ -14,7 +14,7 @@ import { MenuDrawer } from "@/components/menu-drawer";
 import { SITE } from "@/lib/site";
 
 export const iconButtonClass =
-  "flex size-12 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  "flex size-12 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-fg";
 
 export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -40,7 +40,9 @@ export function SiteHeader() {
             className="flex items-center"
           >
             {/* Logo 폴더의 "Naily Profile 640×640"에서 글자만 잘라낸 이미지 · 높이 모바일 28px / PC 32px */}
-            <Image src="/brand/naily-wordmark-white.png" alt={SITE.name} width={232} height={96} preload className="h-7 w-auto lg:h-8" />
+            {/* 로고: 라이트 모드는 검정 글자, 다크 모드는 흰 글자 */}
+            <Image src="/brand/naily-wordmark-black.png" alt={SITE.name} width={232} height={96} preload className="h-7 w-auto lg:h-8 dark:hidden" />
+            <Image src="/brand/naily-wordmark-white.png" alt="" aria-hidden width={232} height={96} preload className="hidden h-7 w-auto lg:h-8 dark:block" />
           </Link>
           <div className="flex items-center lg:gap-2">
             <Link href="/search" aria-label="검색" className={iconButtonClass}>

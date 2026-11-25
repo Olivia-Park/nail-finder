@@ -93,7 +93,7 @@ function SortDropdown({ value, onSelect, onClose }: Props) {
               role="option"
               aria-selected={on}
               onClick={() => onSelect(key)}
-              className={`flex h-11 w-full items-center justify-between px-4 text-sm hover:bg-white/5 ${on ? "text-fg" : "text-fg-secondary"}`}
+              className={`flex h-11 w-full items-center justify-between px-4 text-sm hover:bg-hover ${on ? "text-fg" : "text-fg-secondary"}`}
             >
               {SORT_LABELS[key]}
               {on && <Check size={18} {...ICON} />}

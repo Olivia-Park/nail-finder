@@ -1,10 +1,11 @@
 "use client";
 // 디자인 표 (Figma ADMIN 02 ④)
-// 열: 디자인(썸네일 64) · 제목 · 등록일 · 수정일 · 공개 · 관리
+// 열: 디자인(썸네일 64) · 제목 · 등록일 · 수정일 · 조회 · 찜 · 공개 · 관리
 // - 공개 스위치: 켜짐 = 공개, 꺼짐 = 숨김. 검수 대기 디자인을 켜면 바로 공개(검수 승인)돼요.
 //   누르는 즉시 화면을 먼저 바꾸고(낙관적 업데이트), 서버가 실패하면 원래대로 돌려요.
 // - 줄 아무 곳이나 누르면 수정 화면으로. 버튼 · 스위치는 줄 클릭과 겹치지 않게 처리했어요.
 import Image from "next/image";
+import { Eye, Heart } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
@@ -97,6 +98,7 @@ export function DesignTable({ rows, emptyText }: { rows: AdminDesignRow[]; empty
                   <p className="mt-1 text-[13px] leading-5 text-a-fg-tertiary tabular-nums">
                     등록 {formatYmd(row.createdAt)} · 수정 {formatYmd(row.updatedAt)}
                   </p>
+                  <Counts views={row.viewCount} saves={row.saveCount} className="mt-1" />
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2 border-t border-a-line pt-3">
@@ -128,6 +130,7 @@ export function DesignTable({ rows, emptyText }: { rows: AdminDesignRow[]; empty
           <Th>제목</Th>
           <Th className="w-[140px]">등록일</Th>
           <Th className="w-[140px]">수정일</Th>
+          <Th className="w-[120px]">조회 · 찜</Th>
           <Th className="w-[92px]">공개</Th>
           <Th className="w-[164px]">관리</Th>
         </tr>
@@ -155,6 +158,9 @@ export function DesignTable({ rows, emptyText }: { rows: AdminDesignRow[]; empty
               </Td>
               <Td className="whitespace-nowrap text-a-fg-secondary tabular-nums">{formatYmd(row.createdAt)}</Td>
               <Td className="whitespace-nowrap text-a-fg-secondary tabular-nums">{formatYmd(row.updatedAt)}</Td>
+              <Td>
+                <Counts views={row.viewCount} saves={row.saveCount} />
+              </Td>
               <Td>
                 <Switch
                   checked={row.status === "approved"}
@@ -186,5 +192,23 @@ export function DesignTable({ rows, emptyText }: { rows: AdminDesignRow[]; empty
       </tbody>
     </Table>
     </>
+  );
+}
+
+// 조회수(눈) · 찜 수(하트)
+function Counts({ views, saves, className = "" }: { views: number; saves: number; className?: string }) {
+  return (
+    <span className={`flex items-center gap-3 text-sm leading-5 whitespace-nowrap text-a-fg-secondary tabular-nums ${className}`}>
+      <span className="flex items-center gap-1" title="조회수">
+        <Eye size={15} strokeWidth={1.75} aria-hidden />
+        <span className="sr-only">조회</span>
+        {views.toLocaleString("ko-KR")}
+      </span>
+      <span className="flex items-center gap-1" title="찜 수">
+        <Heart size={15} strokeWidth={1.75} aria-hidden />
+        <span className="sr-only">찜</span>
+        {saves.toLocaleString("ko-KR")}
+      </span>
+    </span>
   );
 }

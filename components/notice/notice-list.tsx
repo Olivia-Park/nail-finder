@@ -64,7 +64,7 @@ export function NoticeList({ notices, initialOpenId }: { notices: Notice[]; init
               aria-expanded={open}
               aria-controls={bodyId}
               onClick={() => toggle(notice.id)}
-              className="flex w-full items-start gap-3 px-4 py-5 text-left transition-colors hover:bg-white/[0.03] lg:px-0"
+              className="flex w-full items-start gap-3 px-4 py-5 text-left transition-colors hover:bg-hover lg:px-0"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <time dateTime={notice.publishedAt} className="text-xs leading-4 text-fg-tertiary">

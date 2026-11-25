@@ -26,7 +26,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <main className="flex flex-1 flex-col md:items-center md:justify-center md:py-16">
         <div className="flex flex-1 flex-col md:w-[400px] md:flex-none md:rounded-[20px] md:bg-elevated md:px-6 md:pt-12 md:pb-6">
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center md:px-0">
-            <Image src="/brand/naily-wordmark-white.png" alt="Naily" width={232} height={96} className="h-11 w-auto" />
+            {/* 로고: 라이트 모드는 검정 글자, 다크 모드는 흰 글자 */}
+            <Image src="/brand/naily-wordmark-black.png" alt="Naily" width={232} height={96} className="h-11 w-auto dark:hidden" />
+            <Image src="/brand/naily-wordmark-white.png" alt="" aria-hidden width={232} height={96} className="hidden h-11 w-auto dark:block" />
             <p className="mt-5 text-[22px] leading-8 font-bold tracking-[-0.01em]">
               네일샵에서 보여줄 디자인,
               <br />
