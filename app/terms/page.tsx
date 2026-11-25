@@ -1,4 +1,4 @@
-// 이용약관 (/terms) · Figma SCREEN 17
+// 이용약관 (/terms) · Figma SCREEN 16
 // ⚠️ 초안이에요. 운영 정보(lib/legal.ts)를 채우고, 오픈 전에 한 번 더 확인해 주세요.
 import type { Metadata } from "next";
 import Link from "next/link";

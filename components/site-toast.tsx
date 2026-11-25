@@ -1,5 +1,5 @@
 "use client";
-// 사용자 화면 토스트 (Figma SCREEN 15 ②)
+// 사용자 화면 토스트 (Figma SCREEN 14 ②)
 // 화면 아래 가운데 · 회색(bg-muted) · 모서리 12 · 2초 후 사라짐
 // 관리자 토스트(components/admin/toast.tsx)와 섞이지 않도록 이름(id)을 따로 붙였어요.
 //

@@ -1,5 +1,5 @@
 "use client";
-// 로그아웃 버튼 · 회원 탈퇴 버튼(+ 확인 팝업) · Figma SCREEN 16
+// 로그아웃 버튼 · 회원 탈퇴 버튼(+ 확인 팝업) · Figma SCREEN 15
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";

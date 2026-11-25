@@ -1,4 +1,4 @@
-// 공지사항 (/notice · Figma SCREEN 10 · 11)
+// 공지사항 (/notice · Figma SCREEN 09 · 11)
 // 별도 상세 페이지 없이 목록에서 바로 펼쳐 읽는 아코디언이에요.
 // /notice?open=12 로 들어오면 12번 공지가 열린 채로 보여요.
 import type { Metadata } from "next";

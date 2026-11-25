@@ -1,5 +1,5 @@
 "use client";
-// 찜 버튼 (Figma Components: SaveButton · SCREEN 15)
+// 찜 버튼 (Figma Components: SaveButton · SCREEN 14)
 // - card:   카드 오른쪽 아래 작은 원(36) 안의 하트. 터치 영역은 44로 넓혀요.
 // - detail: 디자인 상세 하단의 [♡ 찜] 버튼
 //

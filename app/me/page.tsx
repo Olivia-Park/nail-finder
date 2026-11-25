@@ -1,4 +1,4 @@
-// 내 정보 (/me) · Figma SCREEN 16
+// 내 정보 (/me) · Figma SCREEN 15
 // 프로필(카카오 사진 · 닉네임 · 이메일) + 메뉴 + 로그아웃 + 맨 아래 작은 "회원 탈퇴"
 // 로그인 전이면 /login?next=/me 로 보내요.
 import type { Metadata } from "next";

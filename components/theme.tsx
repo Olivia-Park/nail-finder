@@ -7,6 +7,7 @@
 //
 // 깜빡임 방지: 페이지가 그려지기 "전"에 아래 THEME_SCRIPT가 먼저 실행돼서 dark 클래스를 붙여요. (app/layout.tsx <head>)
 // 그래서 다크 모드 사용자가 흰 화면을 잠깐 보는 일이 없어요.
+import { Moon, Smartphone, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
 export type ThemeChoice = "system" | "light" | "dark";
@@ -75,35 +76,67 @@ export function ThemeSync() {
   return null;
 }
 
-// 전체 메뉴 안의 "화면 모드" 선택 (시스템 · 라이트 · 다크)
-const OPTIONS: { value: ThemeChoice; label: string }[] = [
-  { value: "system", label: "시스템" },
-  { value: "light", label: "라이트" },
-  { value: "dark", label: "다크" },
+// 전체 메뉴 안의 "화면 모드" 선택 (Figma SCREEN 13)
+// 1줄: "화면 모드" + NEW 배지 / 2줄: 폭 가득 아이콘 세그먼트 [시스템 | 라이트 | 다크]
+const OPTIONS: { value: ThemeChoice; label: string; Icon: typeof Sun }[] = [
+  { value: "system", label: "시스템", Icon: Smartphone },
+  { value: "light", label: "라이트", Icon: Sun },
+  { value: "dark", label: "다크", Icon: Moon },
 ];
+
+// NEW 배지: 가오픈 기간(~2026-11-30)에만 보여요. 2026-12-01 0시(한국 시간)부터 자동으로 숨김.
+// 그 전이라도 화면 모드 버튼을 한 번 누르면 숨김 (이 기기에 "naily-theme-seen" 저장)
+const THEME_NEW_UNTIL = "2026-12-01T00:00:00+09:00";
+const SEEN_KEY = "naily-theme-seen";
+
+function readShowNew() {
+  if (Date.now() >= new Date(THEME_NEW_UNTIL).getTime()) return false;
+  try {
+    return localStorage.getItem(SEEN_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+function markSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, "1");
+  } catch {
+    // 저장이 막힌 브라우저에서는 이번에만 숨겨져요.
+  }
+}
 
 export function ThemeToggle() {
   const choice = useThemeChoice();
+  // 서버에서 그릴 때는 숨기고(false), 브라우저에서 날짜 · 저장값을 확인한 뒤 보여줘요. (깜빡임 · 경고 방지)
+  // 버튼을 누르면 테마 변경 이벤트가 나서 다시 읽고, 그때 seen이 저장돼 있어 사라져요.
+  const showNew = useSyncExternalStore(subscribe, readShowNew, () => false);
+
   return (
-    <div className="flex items-center justify-between gap-3">
-      <span id="theme-label" className="text-sm leading-5 text-fg-secondary">
+    <div className="flex flex-col gap-2.5">
+      <span id="theme-label" className="flex items-center gap-1.5 text-sm leading-5 text-fg-secondary">
         화면 모드
+        {showNew && <span className="rounded-full bg-point px-1.5 text-[10px] leading-4 font-bold text-fg-inverse">NEW</span>}
       </span>
-      <div role="radiogroup" aria-labelledby="theme-label" className="flex rounded-full bg-muted p-1">
-        {OPTIONS.map((o) => {
-          const on = choice === o.value;
+      <div role="radiogroup" aria-labelledby="theme-label" className="grid w-full grid-cols-3 rounded-full bg-muted p-1">
+        {OPTIONS.map(({ value, label, Icon }) => {
+          const on = choice === value;
           return (
             <button
-              key={o.value}
+              key={value}
               type="button"
               role="radio"
               aria-checked={on}
-              onClick={() => setTheme(o.value)}
-              className={`h-8 rounded-full px-3 text-[13px] leading-5 transition-colors ${
+              onClick={() => {
+                markSeen();
+                setTheme(value);
+              }}
+              className={`flex h-9 items-center justify-center gap-1 rounded-full text-[13px] leading-5 transition-colors ${
                 on ? "bg-canvas font-bold text-fg shadow-[0_1px_2px_rgba(0,0,0,0.15)]" : "text-fg-secondary hover:text-fg"
               }`}
             >
-              {o.label}
+              <Icon size={16} strokeWidth={1.75} aria-hidden />
+              {label}
             </button>
           );
         })}

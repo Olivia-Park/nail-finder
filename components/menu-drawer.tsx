@@ -1,9 +1,10 @@
 "use client";
-// 전체 메뉴 (Figma SCREEN 06): 오른쪽에서 왼쪽으로 열리는 드로어
+// 전체 메뉴 (Figma SCREEN 13): 오른쪽에서 왼쪽으로 열리는 드로어
 // - 너비 300px (화면의 최대 80%) · 배경 bg/elevated
 // - 지금 보고 있는 메뉴는 흰 글자 + 포인트 컬러 점, 나머지는 회색
 // - 딤(뒤 배경) · ✕ · ESC · 메뉴 이동 시 닫혀요
-// - 맨 위: 로그인 전에는 카카오 로그인 안내, 로그인 후에는 프로필 → 내 정보 (Figma SCREEN 14)
+// - 맨 위: 로그인 전에는 카카오 로그인 안내, 로그인 후에는 프로필 → 내 정보
+// - 2026-11-25 디자인 수정: 닫기 줄 48 + 구분선, ✕ 44, 프로필 위아래 여백 14, 화면 모드 두 줄, 인스타그램 줄 오른쪽 정렬
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
@@ -44,9 +45,10 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
         ref={panelRef}
         className="absolute inset-y-0 right-0 flex h-dvh w-[min(300px,80vw)] animate-slide-in-right flex-col bg-elevated"
       >
-        <div className="flex h-16 shrink-0 items-center justify-end pr-1 lg:h-20">
-          <button type="button" aria-label="메뉴 닫기" onClick={onClose} className="flex size-12 items-center justify-center rounded-full hover:bg-hover">
-            <X size={26} {...ICON} />
+        {/* 닫기 줄: 높이 48 + 아래 구분선. ✕ 터치 영역은 44×44 (애플 권장 최소 크기) */}
+        <div className="flex h-12 shrink-0 items-center justify-end border-b border-line pr-2">
+          <button type="button" aria-label="메뉴 닫기" onClick={onClose} className="flex size-11 items-center justify-center rounded-full hover:bg-hover">
+            <X size={24} {...ICON} />
           </button>
         </div>
 
@@ -119,15 +121,20 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
           <ThemeToggle />
         </div>
 
-        <div className="border-t border-line pt-5 pr-5 pb-[max(40px,env(safe-area-inset-bottom))] pl-6">
+        {/* 인스타그램: 오른쪽 정렬, "@" 없이 계정 이름만. 화살표는 글자 아래선에 맞춰요. */}
+        <div className="flex justify-end border-t border-line pt-5 pr-5 pb-[max(40px,env(safe-area-inset-bottom))] pl-6">
           <a
             href={SITE.instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm leading-5 text-fg-secondary hover:text-fg"
+            aria-label="Naily 인스타그램 (새 창)"
+            className="inline-flex items-center gap-1.5 text-sm leading-5 text-fg-secondary hover:text-fg"
           >
-            <InstagramIcon size={20} />@{SITE.instagramHandle}
-            <ArrowUpRight size={14} {...ICON} />
+            <InstagramIcon size={18} />
+            <span className="inline-flex items-end gap-[3px]">
+              {SITE.instagramHandle}
+              <ArrowUpRight size={14} {...ICON} className="mb-[3px]" />
+            </span>
           </a>
         </div>
       </div>
@@ -140,13 +147,16 @@ export function MenuDrawer({ onClose }: { onClose: () => void }) {
 function AccountArea({ onClose, onLogin }: { onClose: () => void; onLogin: () => void }) {
   const ready = useSession((s) => s.status === "ready");
   const user = useSession((s) => s.user);
-  if (!ready) return <div className="h-[92px]" aria-hidden />;
+  // 로그인 확인 중 자리: 로그인 후 프로필 줄 높이(아바타 48 + 위아래 14)와 같게
+  if (!ready) return <div className="h-[77px] border-b border-line" aria-hidden />;
 
   if (!user) {
     return (
-      <div className="border-b border-line px-5 pt-1 pb-5">
+      <div className="border-b border-line px-5 py-3.5">
         <p className="mb-3.5 text-[15px] leading-[22px] font-medium">
-          로그인하고 마음에 드는 디자인을
+          로그인하고
+          <br />
+          마음에 드는 디자인을
           <br />
           찜해 두세요
         </p>
@@ -157,7 +167,7 @@ function AccountArea({ onClose, onLogin }: { onClose: () => void; onLogin: () =>
 
   return (
     <div className="border-b border-line">
-      <Link href="/me" onClick={onClose} className="flex items-center gap-3 pt-1 pr-4 pb-5 pl-5 hover:bg-hover">
+      <Link href="/me" onClick={onClose} className="flex items-center gap-3 py-3.5 pr-4 pl-5 hover:bg-hover">
         <Avatar url={user.avatarUrl} size={48} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[17px] leading-6 font-bold">{user.nickname ?? "회원"} 님</span>

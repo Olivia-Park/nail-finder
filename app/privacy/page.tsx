@@ -1,4 +1,4 @@
-// 개인정보처리방침 (/privacy) · Figma SCREEN 17
+// 개인정보처리방침 (/privacy) · Figma SCREEN 16
 // 회원 정보를 받으면 누구나 볼 수 있게 공개해야 해요. (개인정보 보호법 제30조)
 // ⚠️ 초안이에요. 운영 정보(lib/legal.ts)를 채우고, 오픈 전에 한 번 더 확인해 주세요.
 import type { Metadata } from "next";

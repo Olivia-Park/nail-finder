@@ -1,4 +1,4 @@
-// 후원하기 (Figma SCREEN 08) · /support
+// 후원하기 (Figma SCREEN 07) · /support
 // 아이콘 → 인사말 → 카카오페이 후원 버튼을 화면 가운데에 세로로 배치한 단순한 구조예요.
 // 문구는 자주 바뀌지 않아서 코드에 직접 적어 뒀어요. 바꾸고 싶으면 MESSAGE만 고치면 돼요.
 import type { Metadata } from "next";

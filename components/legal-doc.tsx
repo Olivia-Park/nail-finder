@@ -1,4 +1,4 @@
-// 이용약관 · 개인정보처리방침 공통 레이아웃 (Figma SCREEN 17)
+// 이용약관 · 개인정보처리방침 공통 레이아웃 (Figma SCREEN 16)
 // 서브 헤더 + 시행일 + 소제목(17 Bold) · 본문(15 회색, 줄 간격 24) · PC는 가운데 최대 720
 import { SubHeader } from "@/components/site-header";
 import { LEGAL } from "@/lib/legal";

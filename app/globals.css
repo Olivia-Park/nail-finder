@@ -215,7 +215,7 @@ body {
 /*
  * 공지 본문 (에디터가 만든 HTML) 스타일
  * .rich-text-admin: 관리자 에디터 (흰 배경 · Figma Admin/Editor H2 20px)
- * .rich-text-user : 사용자 공지 화면 (검정 배경 · Figma SCREEN 11 본문 14px)
+ * .rich-text-user : 사용자 공지 화면 (검정 배경 · Figma SCREEN 10 본문 14px)
  */
 .rich-text {
   word-break: keep-all;

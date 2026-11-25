@@ -10,7 +10,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Layers } from "lucide-react";
-import { DesignStats } from "@/components/design-stats";
 import { SaveButton } from "@/components/save-button";
 import type { DesignCard } from "@/lib/data/designs";
 
@@ -69,8 +68,6 @@ function NailCard({ design, sizes }: { design: DesignCard; sizes: string }) {
           // 터치 기기에서 hover 상태가 남는 문제가 없어요.
           className="object-cover transition-[filter] duration-200 group-hover:brightness-[0.92]"
         />
-        {/* 왼쪽 아래: 조회수 · 찜 수 (오른쪽 아래는 찜 버튼 자리) */}
-        <DesignStats designId={design.id} viewCount={design.viewCount} saveCount={design.saveCount} variant="card" />
         {/* 사진이 2장 이상이면 오른쪽 위에 작게 표시 (상세 화면에서 넘겨 볼 수 있어요) */}
         {design.imageCount > 1 && (
           <span
