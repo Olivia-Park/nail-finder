@@ -1,36 +1,207 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Naily (네일리)
 
-## Getting Started
+네일 디자인 사진을 찾아보고, 마음에 드는 디자인을 **찜해 두었다가 네일샵에서 바로 보여주는** 모바일 웹 서비스입니다.
+"원하는 디자인을 말로 설명하기 어렵다"는 손님의 불편에서 출발해, **찾기 → 찜하기 → 시술자에게 보여주기**까지 휴대폰 하나로 끝나는 흐름에 가장 많은 시간을 들였습니다.
 
-First, run the development server:
+`Next.js 16 (App Router)` `React 19` `TypeScript` `Tailwind CSS v4` `Supabase (Postgres · Auth · Storage)` `카카오 로그인` `Vercel`
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- 서비스 주소: https://naily.kr (가오픈 중 · 검색 노출 전)
+- 디자인: Figma (사용자 화면 스토리보드 · 관리자 화면 스토리보드 · 디자인 토큰)
+
+<!-- 화면 캡처를 docs/images/ 에 넣고 아래 주석을 풀면 돼요.
+![홈 · 상세 · 보여주기 모드](docs/images/screens.png)
+![관리자 화면](docs/images/admin.png)
+-->
+
+---
+
+## 왜 만들었나
+
+네일샵에서 손님은 인스타그램이나 사진첩을 뒤져 "이런 느낌"을 보여주고, 시술자는 작은 화면을 들여다보며 모양 · 색 · 기법을 짐작합니다.
+Naily는 이 과정을 아래처럼 바꾸는 것을 목표로 합니다.
+
+| 지금의 불편 | Naily에서 해결한 방법 |
+| --- | --- |
+| 원하는 디자인을 찾기 어렵다 | 색상 · 모양 · 길이 · 기법 · 분위기 · 계절 태그로 걸러 보기, 검색, 최신순 / 인기순(찜 많은 순) 정렬 |
+| 찾아 둔 사진이 사진첩에 흩어진다 | 카카오 로그인 후 **찜하기** → "찜한 디자인"에 모아 보기 |
+| 샵에서 보여줄 때 화면이 작고 산만하다 | **네일샵에서 보여주기 모드**: 검은 배경에 사진만 크게, 여러 장은 넘겨 보기 |
+| 사진 출처가 불분명하다 | 디자인마다 출처(기여자 · 네일리스트 · AI 시안)를 표시하고, 실명은 가려서 표시 (예: 박*원) |
+
+운영자 입장에서는 디자인 등록 · 검수, 배너 · 공지 관리, 회원 · 통계 확인을 **관리자 화면 하나**에서 하도록 만들었습니다. 관리자 화면도 휴대폰에서 쓸 수 있습니다.
+
+---
+
+## 구성
+
+```mermaid
+flowchart LR
+    U["사용자<br/>(휴대폰 브라우저)"] -->|HTTPS| V
+    A["관리자<br/>(PC · 휴대폰)"] -->|HTTPS| V
+    subgraph V["Vercel · naily.kr"]
+        P["Next.js 16<br/>사용자 화면 + /admin"]
+    end
+    P -->|"DB 조회 · RPC<br/>(행 단위 보안 RLS)"| DB[("Supabase Postgres")]
+    P -->|사진 업로드 · 공개 URL| ST[("Supabase Storage")]
+    P -->|로그인| AU["Supabase Auth"]
+    AU -->|OAuth| K["카카오 로그인"]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```
+nail-finder
+├─ app/                 화면(페이지)과 서버 동작
+│  ├─ page.tsx          홈 (배너 · 필터 · 정렬 · 디자인 목록)
+│  ├─ designs/[id]      디자인 상세, show/ 네일샵에서 보여주기 모드
+│  ├─ search · saved · me · notice · support · login · terms · privacy
+│  ├─ auth/callback     카카오 로그인 후 돌아오는 주소
+│  └─ admin/            관리자 화면 (디자인 · 배너 · 공지 · 회원 · 통계)
+├─ components/          화면 조각 (카드 그리드, 갤러리, 찜 버튼, 메뉴, 테마 등)
+├─ lib/                 데이터 조회(lib/data), 필터 · 정렬 규칙, 로그인, 가림 처리 등
+├─ supabase/migrations  DB 변경 SQL (0001 ~ 0019, 번호 순서대로 실행)
+├─ public/              로고 · 아이콘
+└─ proxy.ts             페이지 전에 실행되는 로그인 세션 갱신 (Next.js 16의 middleware)
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**기술 선택 이유**
+- **Next.js 16 + cacheComponents**: 디자인 목록처럼 모두에게 같은 화면은 미리 만들어 두고(캐시), 로그인 정보처럼 사람마다 다른 부분만 나중에 채워서 휴대폰에서도 첫 화면이 빨리 뜨게 했습니다.
+- **Supabase**: DB · 로그인 · 사진 저장을 한 곳에서 해결하고, **RLS(행 단위 보안)** 로 "공개된 디자인만 보인다", "내 찜만 보인다" 같은 규칙을 DB에서 직접 지킵니다.
+- **카카오 로그인**: 주 사용자가 한국 휴대폰 사용자라, 회원가입 없이 한 번에 로그인할 수 있게 했습니다.
+- **관리자 편의 라이브러리**: 공지 본문 편집기는 TipTap(저장 전 sanitize-html로 위험한 코드 제거), 홈 배너 순서 바꾸기는 dnd-kit(끌어서 놓기).
+- **Vercel**: GitHub에 올리면 자동 배포. 서버 함수는 DB와 가까운 지역(dub1)에 두어 응답을 빠르게 했습니다.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 주요 기능
 
-To learn more about Next.js, take a look at the following resources:
+### 사용자 화면 (모바일 우선 · 라이트 / 다크 모드)
+- **홈**: 롤링 배너, 태그 필터(색상 · 모양 · 길이 · 기법 · 분위기 · 계절), 최신순 / 인기순 정렬, 2열 디자인 카드
+- **검색**: 디자인 이름 · 설명 · 태그로 검색, 최근 검색어
+- **디자인 상세**: 사진 최대 3장 넘겨 보기, 조회수(👁) · 찜 수(♡), 태그, 출처, 뒤로가기
+  하단 한 줄 버튼 [찜] [공유] [네일샵에서 보여주기]
+- **네일샵에서 보여주기**: 검은 배경 전체 화면, 사진만 크게. 휴대폰 "뒤로 가기"로 상세에 자연스럽게 복귀
+- **찜하기**: 로그인 전에 누르면 로그인 안내 → 로그인 후 그 디자인이 자동으로 찜됨
+- **전체 메뉴**: 프로필, 찜한 디자인, 공지사항, 후원하기, 제휴 · 문의(카카오톡 채널), 화면 모드(시스템 · 라이트 · 다크)
+- **내 정보**: 로그아웃, 회원 탈퇴(카카오 연결까지 해제)
+- **약관 · 개인정보처리방침**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 찜하기 → 보여주기 흐름
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```mermaid
+sequenceDiagram
+    participant U as 사용자
+    participant W as Naily
+    participant K as 카카오
+    participant D as Supabase
+    U->>W: 디자인 카드의 ♡ 누름 (로그인 전)
+    W-->>U: 로그인 안내 바텀시트
+    U->>K: 카카오 로그인
+    K-->>W: /auth/callback (로그인 완료)
+    W->>D: 찜 저장 (공개된 디자인만 허용)
+    D->>D: 트리거로 디자인 찜 수 +1
+    W-->>U: 원래 보던 화면으로 복귀, ♡ 채워짐
+    U->>W: 찜한 디자인 → 상세 → 네일샵에서 보여주기
+```
 
-## Deploy on Vercel
+### 디자인 상태 (관리자 검수)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| 상태 | 뜻 | 사용자 화면 |
+| --- | --- | --- |
+| `pending` 검수 대기 | 등록됐지만 아직 확인 전 (관리자에게 알림) | 안 보임 |
+| `approved` 공개 | 확인 완료 | 보임 |
+| `hidden` 숨김 | 잠시 내려 둠 | 안 보임 |
+| `rejected` 반려 | 사용하지 않기로 함 | 안 보임 |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+사용자 화면에는 **공개(approved)** 상태만 보이고, 찜도 공개된 디자인에만 할 수 있습니다.
+
+### 관리자 화면 (/admin · 이메일 로그인 · PC / 휴대폰)
+- **관리자 홈**: 오늘의 방문자 · 찜 · 신규 가입 (Today Report)
+- **디자인**: 등록(사진 최대 3장 · 태그 · 출처) · 수정 · 상태 변경, 조회수 · 찜 수 확인, 검색 · 필터
+- **배너**: 홈 롤링 배너 (1200×300, 4:1)
+- **공지사항**: 작성 · 수정 · 고정
+- **회원**: 닉네임 · 이메일(가림 처리) · 가입일 · 찜 수, 회원 상세
+- **통계**: 1일 / 7일 / 30일 또는 날짜 직접 선택, 신규 가입 · 찜 · 방문 차트(표로 보기 지원), 많이 찜된 디자인
+- **알림**: 검수 대기 디자인 알림 (상단 종 아이콘)
+
+---
+
+## 설계에서 신경 쓴 점
+
+| 문제 | 해결 | 위치 |
+| --- | --- | --- |
+| 다른 사람의 찜 기록은 보안상 볼 수 없는데, 디자인별 찜 수와 인기순 정렬이 필요 | 찜 테이블은 RLS로 본인 것만 보이게 두고, 찜이 추가 · 삭제될 때 트리거가 `designs.save_count`를 자동으로 맞춤 | `0019_design_save_count.sql` |
+| 조회수 · 찜 수가 바뀔 때마다 "수정일"이 바뀌어 최신순이 흔들림 | 수정일 트리거가 조회수 · 찜 수만 바뀐 경우는 건너뜀 | `0019_design_save_count.sql` |
+| 목록은 캐시돼 있어서, 방금 누른 찜이 숫자에 바로 안 보임 | 화면에서 "처음 불러온 찜 상태"와 "지금 찜 상태"의 차이만큼 숫자를 바로 더하고 뺌 | `components/design-stats.tsx`, `lib/session-store.ts` |
+| 로그인 전에 찜을 누르면 흐름이 끊김 | 로그인 주소에 "돌아갈 화면 + 찜할 디자인"을 담아, 로그인 후 자동으로 찜하고 원래 화면으로 복귀. 다른 사이트로 보내는 주소는 막음 | `lib/safe-next.ts`, `components/session/` |
+| 관리자 기능을 일반 사용자가 호출할 위험 | 관리자 데이터는 서버에서 `requireAdmin()` 확인 + DB 함수 안에서도 `is_admin()` 이중 확인 | `lib/auth.ts`, `supabase/migrations/` |
+| 회원 · 기여자 개인정보 노출 | 이메일은 `jiw***@kakao.com`, 실명은 `박*원`처럼 가려서 표시. 기여자 실명 원본은 공개되지 않는 별도 테이블 | `lib/mask.ts`, `design_credit_private` |
+| 회원 탈퇴 후에도 카카오 연결이 남음 | 탈퇴 시 DB 계정 삭제 후 카카오 연결 끊기까지 서버에서 처리 (비밀 키는 서버 환경변수에만) | `app/me/actions.ts`, `lib/kakao-unlink.ts` |
+| 다크 모드 사용자가 페이지를 열 때 흰 화면이 번쩍임 | 화면을 그리기 전에 짧은 스크립트가 먼저 테마를 적용 | `components/theme.tsx`, `app/layout.tsx` |
+| 관리자 메뉴 이동이 느림 | 레이아웃에서 로그인 확인을 기다리지 않고 화면 뼈대를 먼저 보여준 뒤 데이터만 채움. 서버 함수 지역을 DB 근처(dub1)로 이동 | `app/admin/layout.tsx`, `vercel.json` |
+| 외부 이미지를 아무 데나 변환해 주는 통로가 될 위험 | 이미지 최적화는 Supabase Storage 공개 경로와 카카오 프로필 사진만 허용 | `next.config.ts` |
+| 출시 전 검색에 노출되면 안 됨 | 환경변수 `SEARCH_INDEXING=on` 전까지 모든 페이지 noindex + robots.txt 차단 | `lib/indexing.ts`, `app/robots.ts` |
+
+---
+
+## DB 구조
+
+| 테이블 | 내용 |
+| --- | --- |
+| `designs` | 디자인 (제목 · 설명 · 상태 · 출처 · 조회수 · 찜 수) |
+| `design_images` | 디자인 사진 (최대 3장, 순서) |
+| `tags` · `design_tags` | 태그 (색상 · 모양 · 길이 · 기법 · 분위기 · 계절)와 디자인 연결 |
+| `design_credit_private` · `nailist_profiles` | 출처 원본 정보 (관리자만), 네일리스트 정보 |
+| `profiles` | 회원 (카카오 닉네임 · 프로필 사진, 관리자 여부) |
+| `saves` | 찜 (본인 것만 보임) |
+| `banners` · `notices` | 홈 배너, 공지사항 |
+| `site_visits` | 방문 기록 (통계용) |
+| `admin_notifications` | 관리자 알림 |
+
+DB 변경은 모두 `supabase/migrations/`에 번호 순서대로 SQL 파일로 남깁니다. (0001 초기 구조 ~ 0019 찜 수)
+
+---
+
+## 검증
+
+- 코드를 바꿀 때마다 **빌드 · 린트(ESLint) · 타입 검사(TypeScript)** 통과를 확인합니다.
+- 시험용 데이터로 서버를 띄워 **모바일 375px · 320px, PC 1280px**, **라이트 · 다크** 화면을 자동 캡처(Playwright)해 피그마와 비교합니다.
+- 동작 확인 예: 뒤로가기(사이트 안에서 왔을 때 / 공유 링크로 바로 왔을 때), 화면 모드 전환과 저장, NEW 표시가 기간 · 클릭에 따라 사라지는지.
+- DB 변경은 로컬 Postgres에서 먼저 실행해 확인합니다. 예: 찜 추가 → 찜 수 1, 수정일 그대로 / 찜 삭제 → 0 / 비로그인도 찜 수 조회 가능.
+- 가오픈(2026-11) 후 실제 사용자 피드백을 받아 반영했습니다. (라이트 / 다크 모드, 조회수 · 찜 수 표시, 인기순 기준 변경, 상세 화면 버튼 정리)
+
+---
+
+## 실행 방법
+
+준비물: Node.js, Supabase 프로젝트, 카카오 디벨로퍼스 앱(카카오 로그인)
+
+1. Supabase SQL Editor에서 `supabase/migrations/`의 SQL을 **0001부터 번호 순서대로** 실행
+2. `.env.local` 파일을 만들고 아래 값을 채우기 (이 파일은 커밋하지 않습니다)
+   | 이름 | 내용 |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개 키 |
+   | `KAKAO_ADMIN_KEY` | 회원 탈퇴 시 카카오 연결 끊기용 (서버 전용 · 비밀) |
+   | `SEARCH_INDEXING` | `on`이면 검색 노출, 없으면 비노출 |
+3. Supabase Authentication에서 Kakao 공급자를 켜고 카카오 앱 키를 등록
+4. `npm install` → `npm run dev` → http://localhost:3000 (관리자: http://localhost:3000/admin/login)
+
+> 비밀 키(Supabase service role, 카카오 Client Secret · 어드민 키)는 `NEXT_PUBLIC_`을 붙이지 않고 서버 환경변수에만 둡니다.
+
+---
+
+## 진행 기록
+
+- [x] 디자인 목록 · 태그 필터 · 검색 · 상세 · 네일샵에서 보여주기 모드
+- [x] 관리자: 디자인 등록 · 검수, 배너, 공지사항
+- [x] 카카오 로그인 · 찜하기 · 찜한 디자인 · 내 정보 · 회원 탈퇴 · 약관
+- [x] 관리자: 회원, 통계(기간 선택 · 차트), 알림, 휴대폰 대응
+- [x] naily.kr 도메인 연결 · Vercel 배포
+- [x] 네일 모양 태그 정리 (라운드 · 오벌 · 스퀘어 · 아몬드 · 코핀 · 스틸레토)
+- [x] 디자인 사진 최대 3장 (11/24)
+- [x] 가오픈 · 1차 피드백 반영: 라이트 / 다크 모드, 조회수 · 찜 수, 인기순 = 찜 많은 순, 상세 뒤로가기 · 하단 버튼 한 줄, 전체 메뉴 정리 (11/25)
+
+## 다음 단계
+
+- 정식 오픈: 운영자 정보 확정(약관 · 개인정보처리방침), 검색 노출 켜기
+- 서버 지역을 서울로 이전 검토 (Supabase 서울 + Vercel icn1) — 한국 사용자 응답 속도 개선
+- PC 화면 디자인 (현재 모바일 우선, PC는 기본 대응)
+- 광고 영역, 네일 재료 쇼핑몰 연결
