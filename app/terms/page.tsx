@@ -11,7 +11,7 @@ export default function TermsPage() {
   return (
     <LegalDoc
       title="이용약관"
-      intro={<p>이 약관은 {LEGAL.operator}가 제공하는 네일 디자인 참고 서비스 ‘네일리(Naily)’의 이용 조건을 정합니다.</p>}
+      intro={<p>이 약관은 운영자 {LEGAL.operator}(이하 ‘운영자’)가 제공하는 네일 디자인 참고 서비스 ‘네일리(Naily)’의 이용 조건을 정합니다.</p>}
       sections={[
         {
           title: "1. 서비스 내용",
@@ -50,7 +50,7 @@ export default function TermsPage() {
         },
         {
           title: "6. 책임의 한계",
-          body: <p>서비스는 디자인 참고용 정보를 제공하며, 실제 시술 결과나 네일샵과의 거래에 대해서는 책임지지 않습니다.</p>,
+          body: <p>운영자는 디자인 참고용 정보를 제공하며, 실제 시술 결과나 네일샵과의 거래에 대해서는 책임지지 않습니다.</p>,
         },
         {
           title: "7. 문의",
