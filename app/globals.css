@@ -283,3 +283,13 @@ body {
 .rich-text-user a {
   color: var(--color-text-primary);
 }
+
+/* 디자인 사진 저장 막기: 아이폰 길게 누르기 메뉴 · 글자처럼 선택 · 끌어서 저장 (components/image-protection.tsx와 함께) */
+.protect-img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.protect-img img {
+  -webkit-user-drag: none;
+}

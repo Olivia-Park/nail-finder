@@ -56,7 +56,7 @@ export function MasonryGrid({ designs, dimUnsaved = false }: { designs: DesignCa
 
 function NailCard({ design, sizes }: { design: DesignCard; sizes: string }) {
   return (
-    <Link href={`/designs/${design.id}`} className="group block cursor-pointer overflow-hidden rounded-xl bg-surface">
+    <Link href={`/designs/${design.id}`} className="protect-img group block cursor-pointer overflow-hidden rounded-xl bg-surface">
       {/* 사진 비율만큼 자리를 미리 잡아 두면, 사진이 늦게 떠도 화면이 들썩이지 않아요. (로딩 중엔 bg-surface 회색) */}
       <div className="relative w-full" style={{ aspectRatio: `1 / ${displayRatio(design)}` }}>
         <Image

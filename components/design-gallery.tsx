@@ -20,7 +20,7 @@ export function DesignGallery({ images, title }: Props) {
   if (images.length <= 1) {
     const image = images[0];
     return (
-      <div className="overflow-hidden rounded-2xl bg-surface">
+      <div className="protect-img overflow-hidden rounded-2xl bg-surface">
         <Image
           src={image.url}
           alt={title}
@@ -58,7 +58,7 @@ function Carousel({ images, title }: Props) {
   }
 
   return (
-    <div>
+    <div className="protect-img">
       <section aria-roledescription="carousel" aria-label={`${title} 사진 ${count}장`} className="group relative">
         <div
           ref={trackRef}

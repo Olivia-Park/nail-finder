@@ -90,7 +90,7 @@ export function ShowMode({ title, images, backHref }: Props) {
   const controlFade = `transition-opacity duration-300 ${controls ? "opacity-100" : "pointer-events-none opacity-0"}`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black text-white" onClick={showControls}>
+    <div className="protect-img fixed inset-0 z-50 bg-black text-white" onClick={showControls}>
       <div
         className="flex h-dvh w-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={(e) => {

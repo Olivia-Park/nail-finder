@@ -4,6 +4,7 @@ import { LoginSheet } from "@/components/session/login-sheet";
 import { SessionBootstrap } from "@/components/session/session-bootstrap";
 import { SEARCH_INDEXING } from "@/lib/indexing";
 import { SiteToaster } from "@/components/site-toast";
+import { ImageProtection } from "@/components/image-protection";
 import { THEME_SCRIPT, ThemeSync } from "@/components/theme";
 import { VisitTracker } from "@/components/visit-tracker";
 import { SITE, SITE_VERIFICATION } from "@/lib/site";
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <LoginSheet />
         <SiteToaster />
         <ThemeSync />
+        <ImageProtection />
       </body>
     </html>
   );
