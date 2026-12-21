@@ -171,7 +171,10 @@ function AccountArea({ onClose, onLogin }: { onClose: () => void; onLogin: () =>
         <Avatar url={user.avatarUrl} size={48} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-[17px] leading-6 font-bold">{user.nickname ?? "회원"} 님</span>
-          <span className="text-[13px] leading-[18px] text-fg-tertiary">카카오 로그인 중</span>
+          {/* 관리자는 /admin/login 이메일 계정이라, 카카오 로그인과 구분해서 보여줘요 */}
+          <span className="text-[13px] leading-[18px] text-fg-tertiary">
+            {user.isAdmin ? "관리자 계정 로그인 중" : "카카오 로그인 중"}
+          </span>
         </span>
         <ChevronRight size={20} {...ICON} className="text-fg-tertiary" />
       </Link>
