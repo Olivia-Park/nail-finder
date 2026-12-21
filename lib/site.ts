@@ -20,8 +20,8 @@ export const SITE = {
 // 구글 Search Console · 네이버 서치어드바이저에서 "HTML 태그" 방식으로 받은 content="..." 안의 값만 넣어요.
 // 비워 두면 태그를 넣지 않아요.
 export const SITE_VERIFICATION = {
-  google: "",
-  naver: "",
+  google: "9P0D6jOEzFd1XoduTloSir4veJw4MUOWWVVdJtVcm-I",
+  naver: "c2e60d1b4f7b54441e04e9ebe6a713bdeeefc675",
 };
 
 // 화면 공통 여백: 모바일 16 / 태블릿 24 / PC 32 / 넓은 PC는 1200px 가운데 정렬 (Figma Foundation)
