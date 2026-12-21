@@ -6,7 +6,7 @@ import { SEARCH_INDEXING } from "@/lib/indexing";
 import { SiteToaster } from "@/components/site-toast";
 import { THEME_SCRIPT, ThemeSync } from "@/components/theme";
 import { VisitTracker } from "@/components/visit-tracker";
-import { SITE } from "@/lib/site";
+import { SITE, SITE_VERIFICATION } from "@/lib/site";
 import { notoSansKr } from "./fonts";
 import "./globals.css";
 
@@ -28,6 +28,11 @@ export const metadata: Metadata = {
     siteName: `${SITE.name} ${SITE.nameKo}`,
     locale: "ko_KR",
     type: "website",
+  },
+  // 구글 · 네이버 사이트 주인 확인 태그 (lib/site.ts의 SITE_VERIFICATION에 코드를 넣으면 붙어요)
+  verification: {
+    ...(SITE_VERIFICATION.google ? { google: SITE_VERIFICATION.google } : {}),
+    ...(SITE_VERIFICATION.naver ? { other: { "naver-site-verification": SITE_VERIFICATION.naver } } : {}),
   },
   // 출시 전에는 검색 결과에 나오지 않게 해요. (lib/indexing.ts)
   ...(SEARCH_INDEXING ? {} : { robots: { index: false, follow: false } }),
