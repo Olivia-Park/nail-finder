@@ -1,4 +1,4 @@
-// 이메일 가운데 가리기: "jiwonkim@kakao.com" → "jiw***@kakao.com"
+// 이메일 가운데 가리기: "example@kakao.com" → "exa***@kakao.com"
 // 화면을 누가 옆에서 보거나 캡처해도 전체 주소가 드러나지 않게 해요.
 export function maskEmail(email: string): string {
   const at = email.indexOf("@");
