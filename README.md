@@ -167,24 +167,7 @@ DB 변경은 모두 `supabase/migrations/`에 번호 순서대로 SQL 파일로 
 - DB 변경은 로컬 Postgres에서 먼저 실행해 확인합니다. 예: 찜 추가 → 찜 수 1, 수정일 그대로 / 찜 삭제 → 0 / 비로그인도 찜 수 조회 가능.
 - 가오픈(2026-11) 후 실제 사용자 피드백을 받아 반영했습니다. (라이트 / 다크 모드, 조회수 · 찜 수 표시, 인기순 기준 변경, 상세 화면 버튼 정리)
 
----
 
-## 실행 방법
-
-준비물: Node.js, Supabase 프로젝트, 카카오 디벨로퍼스 앱(카카오 로그인)
-
-1. Supabase SQL Editor에서 `supabase/migrations/`의 SQL을 **0001부터 번호 순서대로** 실행
-2. `.env.local` 파일을 만들고 아래 값을 채우기 (이 파일은 커밋하지 않습니다)
-   | 이름 | 내용 |
-   | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 주소 |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase 공개 키 |
-   | `KAKAO_ADMIN_KEY` | 회원 탈퇴 시 카카오 연결 끊기용 (서버 전용 · 비밀) |
-   | `SEARCH_INDEXING` | `on`이면 검색 노출, 없으면 비노출 |
-3. Supabase Authentication에서 Kakao 공급자를 켜고 카카오 앱 키를 등록
-4. `npm install` → `npm run dev` → http://localhost:3000 (관리자: http://localhost:3000/admin/login)
-
-> 비밀 키(Supabase service role, 카카오 Client Secret · 어드민 키)는 `NEXT_PUBLIC_`을 붙이지 않고 서버 환경변수에만 둡니다.
 
 ---
 
@@ -201,11 +184,7 @@ DB 변경은 모두 `supabase/migrations/`에 번호 순서대로 SQL 파일로 
 - [x] 서버 서울 이전 (Supabase 서울 + Vercel icn1), 운영자 정보 확정, 검색 노출 켜기 · 구글 / 네이버 등록 (12/15~12/21)
 - [x] GitHub 공개 전 보안 점검 · DB 권한 정리 (12/21)
 
-## 다음 단계
 
-- 정식 오픈 (12/25)
-- PC 화면 디자인 (현재 모바일 우선, PC는 기본 대응)
-- 광고 영역, 네일 재료 쇼핑몰 연결
 
 ---
 
@@ -213,4 +192,3 @@ DB 변경은 모두 `supabase/migrations/`에 번호 순서대로 SQL 파일로 
 
 - 이 저장소는 포트폴리오 공개용이며 라이선스를 두지 않았습니다. 코드를 보는 것은 자유롭지만, 복제 · 재배포 · 상업적 이용은 허용하지 않습니다 (All rights reserved).
 - 서비스에 올라간 네일 디자인 사진은 각 기여자 · 네일리스트의 소유이며, 이 저장소에는 포함되어 있지 않습니다.
-- 비밀 키 · 환경변수(`.env.local`)는 저장소에 올리지 않습니다.
