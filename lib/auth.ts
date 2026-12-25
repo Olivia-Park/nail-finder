@@ -10,6 +10,8 @@ export type CurrentUser = {
   nickname: string | null;
   avatarUrl: string | null; // 카카오 프로필 사진 (없으면 null)
   role: "user" | "nailist" | "admin";
+  // 로그인 단계. aal1 = 비밀번호(또는 카카오)만 통과, aal2 = 2단계 인증(OTP)까지 통과
+  aal: "aal1" | "aal2";
 };
 
 // 현재 로그인한 사용자. 로그인 안 했으면 null.
@@ -36,6 +38,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     nickname: (profile?.nickname as string | null | undefined) ?? null,
     avatarUrl: (profile?.avatar_url as string | null | undefined) ?? null,
     role: (profile?.role as CurrentUser["role"]) ?? "user",
+    aal: claims.aal === "aal2" ? "aal2" : "aal1",
   };
 });
 
@@ -48,9 +51,12 @@ export async function requireUser(next: string): Promise<CurrentUser> {
 }
 
 // 관리자가 아니면 이 아래 코드는 실행되지 않아요.
+// 관리자라도 2단계 인증(OTP)을 아직 안 했으면 로그인 화면으로 보내요.
+// (로그인 화면이 이 상태를 보고 OTP 입력 · 등록 단계를 보여 줘요)
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/admin/login");
   if (user.role !== "admin") redirect("/admin/login?error=not_admin");
+  if (user.aal !== "aal2") redirect("/admin/login");
   return user;
 }

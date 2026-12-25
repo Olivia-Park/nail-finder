@@ -45,9 +45,9 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 async function AdminGuard() {
   const pathname = (await headers()).get(PATHNAME_HEADER);
   if (pathname === ADMIN_LOGIN_PATH) {
-    // 이미 관리자로 로그인했다면 로그인 화면 대신 관리자 홈으로
+    // 이미 관리자로 로그인했고 2단계 인증까지 마쳤다면 로그인 화면 대신 관리자 홈으로
     const user = await getCurrentUser();
-    if (user?.role === "admin") redirect("/admin");
+    if (user?.role === "admin" && user.aal === "aal2") redirect("/admin");
     return null;
   }
   await requireAdmin(); // 관리자가 아니면 로그인 페이지로
